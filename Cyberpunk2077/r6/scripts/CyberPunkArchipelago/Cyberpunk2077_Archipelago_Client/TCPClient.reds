@@ -20,8 +20,10 @@ public class TCPClient extends ScriptableService {
     private let ticksSincePendingSet: Int32 = 0;
     private let emptyPollStreakWhilePending: Int32 = 0;
 
-    private let lastSlotDataRevision: Int32 = -1;
-    private let lastItemClearSequence: Int32 = -1;
+    private let lastSlotDataRevision: Int32 = 0;
+    private let hasSyncedSlotDataRevision: Bool = false;
+    private let lastItemClearSequence: Int32 = 0;
+    private let hasSyncedItemClearSequence: Bool = false;
     private let wasAuthenticatedWithGameSystem: Bool = false;
     private let deathLinkFlagTicks: Int32 = 0;
 
@@ -89,8 +91,10 @@ public class TCPClient extends ScriptableService {
         this.initialized = false;
         this.lastConnectionError = "";
         this.ClearChatMessages();
-        this.lastSlotDataRevision = -1;
-        this.lastItemClearSequence = -1;
+        this.lastSlotDataRevision = 0;
+        this.hasSyncedSlotDataRevision = false;
+        this.lastItemClearSequence = 0;
+        this.hasSyncedItemClearSequence = false;
         this.wasAuthenticatedWithGameSystem = false;
         this.deathLinkFlagTicks = 0;
         this.ticksSincePendingSet = 0;
@@ -374,14 +378,15 @@ public class TCPClient extends ScriptableService {
         // Apply item-clear resets and slot config received from the server (only when revised).
         if this.IsConnected() && IsDefined(gameState) {
             let clearSeq: Int32 = AP_GetItemClearSequence();
-            if clearSeq != this.lastItemClearSequence {
+            if !this.hasSyncedItemClearSequence || clearSeq != this.lastItemClearSequence {
                 gameState.ClearItems();
                 this.ArmItemResyncPending();
                 this.lastItemClearSequence = clearSeq;
+                this.hasSyncedItemClearSequence = true;
             }
 
             let slotRev: Int32 = AP_GetSlotDataRevision();
-            if slotRev != this.lastSlotDataRevision {
+            if !this.hasSyncedSlotDataRevision || slotRev != this.lastSlotDataRevision {
                 let changed: Bool = gameState.SetDistrictRestrictionConfig(
                     AP_GetRestrictByMajorDistrict(),
                     AP_GetRestrictBySubDistrict(),
@@ -445,6 +450,7 @@ public class TCPClient extends ScriptableService {
                 }
 
                 this.lastSlotDataRevision = slotRev;
+                this.hasSyncedSlotDataRevision = true;
             }
         }
 

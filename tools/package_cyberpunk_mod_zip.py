@@ -43,7 +43,8 @@ REQUIRED_WOLVENKIT_VENDOR_YAML = (
 )
 
 # Names skipped anywhere in the tree, even if nested inside a payload dir.
-EXCLUDED_NAMES = {".redscript", ".vscode", "__pycache__", ".DS_Store"}
+EXCLUDED_NAMES = {".redscript", ".vscode", "__pycache__", ".DS_Store", "config.json", "db.sqlite3"}
+EXCLUDED_SUFFIXES = (".log",)
 
 
 def read_world_version() -> str:
@@ -63,6 +64,8 @@ def iter_payload_files() -> Iterable[Path]:
             if path.is_dir():
                 continue
             if any(part in EXCLUDED_NAMES for part in path.relative_to(OVERLAY_ROOT).parts):
+                continue
+            if path.name.endswith(EXCLUDED_SUFFIXES):
                 continue
             yield path
 

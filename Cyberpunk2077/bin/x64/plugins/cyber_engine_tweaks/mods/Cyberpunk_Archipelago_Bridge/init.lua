@@ -449,7 +449,8 @@ registerForEvent("onDraw", function()
 
     ImGui.Text("Port")
     ImGui.SetNextItemWidth(-1)
-    local parsedPort = tonumber(ImGui.InputInt("##ArchipelagoPort", tonumber(apConfig.port) or DEFAULTS.port)) or DEFAULTS.port
+    local rawPort = ImGui.InputInt("##ArchipelagoPort", tonumber(apConfig.port) or DEFAULTS.port)
+    local parsedPort = tonumber(rawPort) or DEFAULTS.port
     if parsedPort < 1 then
         parsedPort = 1
     elseif parsedPort > 65535 then
