@@ -1,4 +1,4 @@
-﻿"""
+"""
 Cyberpunk 2077 Archipelago World Implementation
 
 This file defines the main World class for Cyberpunk 2077, which manages the
@@ -11,32 +11,40 @@ The World class handles:
 - Providing player-specific configuration options
 """
 
-from typing import Dict, List, Set, Any
+from typing import Any, ClassVar
+
 from BaseClasses import (
-    CollectionState,
     Item,
     ItemClassification,
-    LocationProgressType,
     MultiWorld,
-    Region,
     Tutorial,
 )
-from worlds.AutoWorld import World, WebWorld
-from .items import Cyberpunk2077Item, item_table, item_name_to_id, item_name_groups, ItemCategory
-from .locations import Cyberpunk2077Location, location_table, location_name_to_id, location_name_groups, location_internal_id_to_display_name
+from worlds.AutoWorld import WebWorld, World
+
+from .items import (
+    FILLER_ITEM_NAMES,
+    TRAP_ITEM_NAMES,
+    Cyberpunk2077Item,
+    ItemCategory,
+    item_name_groups,
+    item_name_to_id,
+    item_table,
+)
+from .locations import location_name_groups, location_name_to_id, location_table
 from .options import (
     Cyberpunk2077Options,
     DistrictRestrictionType,
+    WeaponRestrictionType,
     apply_token_locality_options,
     cyberpunk_option_groups,
     district_restriction_active,
     get_gated_major_district_mask,
     has_effective_phantom_liberty_dlc,
-    is_major_district_token_gated,
     is_goal_phantom_liberty_only,
+    is_major_district_token_gated,
 )
 from .regions import create_regions
-from .rules import set_rules, VENDOR_CHECK_INTERNAL_KEYS
+from .rules import VENDOR_CHECK_INTERNAL_KEYS, set_rules
 
 
 def _vendor_stock_parts_from_check_name(location_name: str) -> tuple[str, int] | None:
@@ -53,7 +61,6 @@ def _vendor_stock_parts_from_check_name(location_name: str) -> tuple[str, int] |
     return vendor_key, int(slot_text)
 
 
-
 class Cyberpunk2077Web(WebWorld):
     """
     Web interface configuration for Cyberpunk 2077.
@@ -66,7 +73,7 @@ class Cyberpunk2077Web(WebWorld):
     # Option groups organize player-facing options on the WebHost
     option_groups = cyberpunk_option_groups
 
-    tutorials = [Tutorial(
+    tutorials: ClassVar[list[Tutorial]] = [Tutorial(
         "Multiworld Setup Guide",
         "A guide to setting up the Archipelago Cyberpunk 2077 client on your computer.",
         "English",
@@ -98,10 +105,8 @@ class Cyberpunk2077World(World):
     options: Cyberpunk2077Options  # Populated with player's chosen settings during generation
 
     # Base ID for items/locations
-    # Archipelago assigns each game a unique ID range to avoid conflicts between games
-    # Cyberpunk 2077 uses the range: 2077000-2077999 (1000 IDs available)
-    # Format: 2077XXX where XXX is the specific offset for each item/location
-    # Locations: 2077000-2077499, Items: 2077500-2077999
+    # Archipelago assigns each game a unique ID range in separate item and location ID namespaces.
+    # Both items and locations start at 2077000 (full ID = base_id + code).
     base_id = 2077000
 
     # Minimum client version required to play this world
@@ -113,37 +118,29 @@ class Cyberpunk2077World(World):
     # These dictionaries map human-readable names to numeric IDs for network communication
 
     # Maps item names to their unique IDs
-    # Example: {"Mantis Blades": 77_2077_001, "Kerenzikov": 77_2077_002, ...}
     item_name_to_id = item_name_to_id
 
     # Maps location names to their unique IDs
-    # Example: {"Watson - Completed Gig": 1000, "Westbrook - Main Quest": 1001, ...}
     location_name_to_id = location_name_to_id
 
     # Optional: Group items/locations by category for easier YAML configuration
-    # Example: {"Cyberware": ["Mantis Blades", "Kerenzikov"], "Weapons": [...]}
     item_name_groups = item_name_groups
     location_name_groups = location_name_groups
 
-
     # ===== INSTANCE ATTRIBUTES =====
-    # Instance variables for this specific player's world
-    # These store player-specific state during world generation
-
-
     # Mapping from weapon pass item name to the corresponding player option attribute
-    WEAPON_PASS_OPTION_MAP: Dict[str, str] = {
+    WEAPON_PASS_OPTION_MAP: ClassVar[dict[str, str]] = {
         "Pistol Weapon Pass": "weapon_restrict_pistol",
         "Shotgun Weapon Pass": "weapon_restrict_shotgun",
         "Sniper Weapon Pass": "weapon_restrict_sniper",
         "LMG Weapon Pass": "weapon_restrict_lmg",
         "Rifle Weapon Pass": "weapon_restrict_rifle",
         "Melee Weapon Pass": "weapon_restrict_melee",
-        "SMG Weapon Pass": "weapon_restrict_smg"
+        "SMG Weapon Pass": "weapon_restrict_smg",
     }
 
     # Mapping from district token item name to the corresponding player option attribute
-    DISTRICT_TOKEN_OPTION_MAP: Dict[str, str] = {
+    DISTRICT_TOKEN_OPTION_MAP: ClassVar[dict[str, str]] = {
         "Westbrook Access Token": "district_restrict_westbrook",
         "City Center Access Token": "district_restrict_city_center",
         "Heywood Access Token": "district_restrict_heywood",
@@ -153,7 +150,7 @@ class Cyberpunk2077World(World):
         "Dogtown Access Token": "district_restrict_dogtown",
     }
 
-    DISTRICT_TOKEN_REGION_MAP: Dict[str, str] = {
+    DISTRICT_TOKEN_REGION_MAP: ClassVar[dict[str, str]] = {
         "Westbrook Access Token": "Westbrook",
         "City Center Access Token": "City Center",
         "Heywood Access Token": "Heywood",
@@ -163,7 +160,7 @@ class Cyberpunk2077World(World):
         "Dogtown Access Token": "Dogtown",
     }
 
-    SUBDISTRICT_TOKEN_PARENT_MAP: Dict[str, str] = {
+    SUBDISTRICT_TOKEN_PARENT_MAP: ClassVar[dict[str, str]] = {
         "Westbrook Japantown Access Token": "Westbrook",
         "Westbrook Charter Hill Access Token": "Westbrook",
         "Westbrook North Oak Access Token": "Westbrook",
@@ -199,30 +196,14 @@ class Cyberpunk2077World(World):
             player: This player's slot number (1-indexed)
         """
         super().__init__(multiworld, player)
-        # Initialize any custom attributes here if needed
-        # Example: self.custom_player_state = {}
-
 
     def generate_early(self) -> None:
         """
-        Early generation phase - runs before item/location creation.
+        Early generation phase - runs before region/item creation.
 
-        This is the first generation step for each player. Use it to:
-        - Process player options from their YAML file
-        - Make random decisions that affect world generation
-        - Initialize data structures needed for later steps
-
-        The random number generator (self.random) is seeded per-player,
-        so random choices here are deterministic and reproducible.
+        Normalizes PL-only options and applies token/pass locality options
+        before start inventory and region creation consume them.
         """
-        # Example: Handle player options
-        # if self.options.include_dlc_content:
-        #     # Process DLC-related setup
-        #     pass
-
-        # Example: Make deterministic random choices
-        # self.starting_district = self.random.choice(["Watson", "Westbrook", "Heywood"])
-
         # PL-only goal intentionally strips district token gameplay.
         # Keep the option values in sync before regions/items/rules consume them.
         if is_goal_phantom_liberty_only(self.options):
@@ -230,61 +211,43 @@ class Cyberpunk2077World(World):
             self.options.restrict_by_sub_district.value = 0
 
         apply_token_locality_options(self)
+
+    def create_regions(self) -> None:
         """
         Create all regions (game areas) and locations (item checks).
-
-        Regions represent different areas of the game (Watson, Westbrook, etc.)
-        Locations are specific spots where items can be found (quest completions, collectibles)
-
-        Regions are connected via Entrances, which can have access rules
-        (e.g., need a specific item to travel between regions)
 
         The actual implementation is in regions.py for better organization.
         """
         create_regions(self)
 
-
     def create_items(self) -> None:
         """
         Create all items that will be placed in the multiworld.
 
-        This method populates the item pool with all items that will be
-        randomly distributed across all players' games. The number of items
-        created should match the number of locations available.
-
-        Item classifications:
-        - progression: Required to complete the game (key items, critical unlocks)
-        - useful: Helpful but not required (stat boosts, quality-of-life items)
-        - filler: Used to fill extra locations (consumables, money)
-        - trap: Negative effects (optional, can hinder the player)
+        Populates the item pool using priority tiers so mandatory progression,
+        explicit unlocks, traps, useful upgrades, progressive quickhacks, and
+        filler always match the exact location count for every option preset.
         """
-
-        # Count how many items we need to create
-        # Must match the number of locations (excluding event locations)
-        # Event locations have address=None and are auto-completed
-        total_locations = len([loc for loc in self.multiworld.get_locations(self.player)
-                              if loc.address is not None])
-
-        # Create the item pool
-        item_pool: List[Item] = []
+        total_locations = sum(
+            1 for loc in self.multiworld.get_locations(self.player) if loc.address is not None
+        )
+        item_pool: list[Item] = []
 
         pl_only_goal = is_goal_phantom_liberty_only(self.options)
         effective_dlc_enabled = has_effective_phantom_liberty_dlc(self.options)
+        oops_all_traps = bool(self.options.oops_all_traps.value)
 
-        # Add all defined items from item_table
+        # Tier 1: Mandatory progression (active district and subdistrict tokens).
         for item_name, item_data in item_table.items():
-            # Skip event items - they have code=None and are placed manually on event locations
-            # Event items should NEVER go in the item pool
             if item_data.code is None:
                 continue
-
-            # Skip DLC items if Phantom Liberty DLC is disabled
-            # Prevents unusable items from appearing in the item pool
             if item_data.dlc_only and not effective_dlc_enabled:
                 continue
-
-            # Skip subdistrict tokens unless their parent major is also token-gated.
-            if item_data.category == ItemCategory.SUBDISTRICT_TOKEN:
+            if item_data.category == ItemCategory.DISTRICT_TOKEN:
+                region_name = self.DISTRICT_TOKEN_REGION_MAP.get(item_name)
+                if not region_name or not is_major_district_token_gated(self.options, region_name):
+                    continue
+            elif item_data.category == ItemCategory.SUBDISTRICT_TOKEN:
                 parent_region = self.SUBDISTRICT_TOKEN_PARENT_MAP.get(item_name)
                 if (
                     not self.options.restrict_by_sub_district
@@ -292,92 +255,146 @@ class Cyberpunk2077World(World):
                     or not is_major_district_token_gated(self.options, parent_region)
                 ):
                     continue
-
-            # Skip district tokens unless their specific major district is selected.
-            if item_data.category == ItemCategory.DISTRICT_TOKEN:
-                region_name = self.DISTRICT_TOKEN_REGION_MAP.get(item_name)
-                if not region_name or not is_major_district_token_gated(self.options, region_name):
-                    continue
-
-            # Skip quickhack items if quick hacks as items is disabled
-            if item_data.category == ItemCategory.QUICKHACK and not self.options.quick_hacks_as_items:
+            else:
                 continue
 
-            # Skip trap items when traps are disabled.
-            if item_data.category == ItemCategory.TRAP and not self.options.enable_traps:
-                continue
+            item_pool.extend(self.create_item(item_name) for _ in range(item_data.quantity))
 
-            # PL-only mode trims the pool down to DLC progression, optional traps,
-            # and filler to match the reduced location count.
-            if pl_only_goal:
-                is_filler = not (
-                    item_data.classification & (
-                        ItemClassification.progression |
-                        ItemClassification.useful |
-                        ItemClassification.trap
-                    )
-                )
-                if not (item_data.dlc_only or item_data.category == ItemCategory.TRAP or is_filler):
-                    continue
-
-            # Skip weapon pass items unless mode is "Require Multiworld Item" (2) AND
-            # the specific weapon type is restricted by the player
-            if item_data.category == ItemCategory.WEAPON_PASS:
-                option_attr = self.WEAPON_PASS_OPTION_MAP.get(item_name)
-                if (self.options.weapon_restriction_type != 2
-                        or not option_attr
-                        or not getattr(self.options, option_attr)):
-                    continue
-
-            quantity = (self.options.trap_amount
-                        if item_data.category == ItemCategory.TRAP and self.options.enable_traps
-                        else item_data.quantity)
-            item_pool.extend([self.create_item(item_name) for _ in range(quantity)])
-
-        if pl_only_goal and len(item_pool) > total_locations:
+        if len(item_pool) > total_locations:
             item_pool = item_pool[:total_locations]
 
-        # Fill remaining slots with filler items if needed
-        # This ensures we have exactly enough items for all locations
-        filler_count = max(0, total_locations - len(item_pool))
-        for _ in range(filler_count):
-            item_pool.append(self.create_item(self.get_filler_item_name()))
+        # Tier 2: Explicit unlock items (weapon passes, included even in PL-only mode).
+        if (
+            int(self.options.weapon_restriction_type.value)
+            == WeaponRestrictionType.option_requireMultiworldItem
+            and len(item_pool) < total_locations
+        ):
+            for item_name, item_data in item_table.items():
+                if len(item_pool) >= total_locations:
+                    break
+                if item_data.code is None or item_data.category != ItemCategory.WEAPON_PASS:
+                    continue
+                if item_data.dlc_only and not effective_dlc_enabled:
+                    continue
+                option_attr = self.WEAPON_PASS_OPTION_MAP.get(item_name)
+                if not option_attr or not getattr(self.options, option_attr).value:
+                    continue
+                for _ in range(item_data.quantity):
+                    if len(item_pool) >= total_locations:
+                        break
+                    item_pool.append(self.create_item(item_name))
 
-        # Add all items to the multiworld pool
-        # These will be randomly distributed across all players' games
+        # Tier 3: Oops! All Traps! replaces all remaining slots with traps.
+        if oops_all_traps:
+            remaining = total_locations - len(item_pool)
+            if remaining > 0:
+                trap_names = [
+                    name for name in TRAP_ITEM_NAMES
+                    if not (item_table[name].dlc_only and not effective_dlc_enabled)
+                ]
+                full_rounds, remainder = divmod(remaining, len(trap_names))
+                for _ in range(full_rounds):
+                    for trap_name in trap_names:
+                        item_pool.append(self.create_item(trap_name))
+                for trap_name in self.random.sample(trap_names, remainder):
+                    item_pool.append(self.create_item(trap_name))
+
+            assert len(item_pool) == total_locations, (
+                f"Expected {total_locations} items in pool, got {len(item_pool)}"
+            )
+            self.multiworld.itempool += item_pool
+            return
+
+        # Tier 4: Normal mode.
+        # Traps: interleaved round-robin across trap types so small pools stay balanced.
+        if self.options.enable_traps and len(item_pool) < total_locations:
+            trap_names = [
+                name for name in TRAP_ITEM_NAMES
+                if not (item_table[name].dlc_only and not effective_dlc_enabled)
+            ]
+            trap_amount = int(self.options.trap_amount.value)
+            for _ in range(trap_amount):
+                for trap_name in trap_names:
+                    if len(item_pool) >= total_locations:
+                        break
+                    item_pool.append(self.create_item(trap_name))
+                if len(item_pool) >= total_locations:
+                    break
+
+        # Useful non-weapon-pass items (skip in PL-only mode).
+        if not pl_only_goal and len(item_pool) < total_locations:
+            for item_name, item_data in item_table.items():
+                if len(item_pool) >= total_locations:
+                    break
+                if item_data.code is None:
+                    continue
+                if item_data.dlc_only and not effective_dlc_enabled:
+                    continue
+                if item_data.category == ItemCategory.WEAPON_PASS:
+                    continue
+                if item_data.classification & ItemClassification.progression:
+                    continue
+                if item_data.classification & ItemClassification.useful:
+                    for _ in range(item_data.quantity):
+                        if len(item_pool) >= total_locations:
+                            break
+                        item_pool.append(self.create_item(item_name))
+
+        # Progressive Quickhacks: round-robin by tier (skip in PL-only mode).
+        if self.options.quick_hacks_as_items and not pl_only_goal and len(item_pool) < total_locations:
+            quickhack_entries = [
+                (item_name, item_data.quantity)
+                for item_name, item_data in item_table.items()
+                if (
+                    item_data.code is not None
+                    and item_data.category == ItemCategory.QUICKHACK
+                    and not (item_data.dlc_only and not effective_dlc_enabled)
+                )
+            ]
+            max_tiers = max((qty for _, qty in quickhack_entries), default=0)
+            for tier in range(max_tiers):
+                remaining = total_locations - len(item_pool)
+                if remaining <= 0:
+                    break
+                round_items = [name for name, qty in quickhack_entries if qty > tier]
+                if len(round_items) > remaining:
+                    self.random.shuffle(round_items)
+                    round_items = round_items[:remaining]
+                for item_name in round_items:
+                    item_pool.append(self.create_item(item_name))
+
+        # Base filler variety (1 of each non-quickhack filler) + random filler.
+        remaining = total_locations - len(item_pool)
+        if remaining > 0:
+            filler_variety = [
+                name for name in FILLER_ITEM_NAMES
+                if not (item_table[name].dlc_only and not effective_dlc_enabled)
+            ]
+            if remaining < len(filler_variety):
+                self.random.shuffle(filler_variety)
+                filler_variety = filler_variety[:remaining]
+            for item_name in filler_variety:
+                item_pool.append(self.create_item(item_name))
+
+            remaining = total_locations - len(item_pool)
+            for _ in range(remaining):
+                item_pool.append(self.create_item(self.get_filler_item_name()))
+
+        assert len(item_pool) == total_locations, (
+            f"Expected {total_locations} items in pool, got {len(item_pool)}"
+        )
         self.multiworld.itempool += item_pool
-
 
     def get_filler_item_name(self) -> str:
         """
-        Get a filler item name to use for filling extra item pool slots.
+        Get a repeatable filler item name (or trap name under Oops! All Traps!).
 
-        Dynamically selects from all available filler items in the item_table.
-        If multiple filler items exist, randomly chooses one for variety.
-
-        Returns:
-            The display name of a filler item from item_table
-
-        Raises:
-            Exception: If no filler items are defined in item_table
+        Returns a pure non-quickhack filler item in normal mode so Progressive
+        Quickhacks never leak into filler replacements.
         """
-        # Get all filler items from item_table
-        # NOTE: ItemClassification.filler = 0, so we check for ABSENCE of other type flags
-        # Filler items are those without progression, useful, or trap flags
-        # They may still have modifier flags like deprioritized or skip_balancing
-        filler_items = [
-            name for name, data in item_table.items()
-            if (not (data.classification & (ItemClassification.progression |
-                                           ItemClassification.useful |
-                                           ItemClassification.trap))) and data.code is not None
-        ]
-
-        if not filler_items:
-            raise Exception("No filler items defined in item_table! Add at least one filler item.")
-
-        # Return random filler item if multiple exist, otherwise return the only one
-        return self.random.choice(filler_items) if len(filler_items) > 1 else filler_items[0]
-
+        if self.options.oops_all_traps:
+            return self.random.choice(TRAP_ITEM_NAMES)
+        return self.random.choice(FILLER_ITEM_NAMES)
 
     def create_item(self, name: str) -> Item:
         """
@@ -400,9 +417,8 @@ class Cyberpunk2077World(World):
             name,
             item_data.classification,
             item_code,
-            self.player
+            self.player,
         )
-
 
     def create_event(self, name: str) -> Item:
         """
@@ -423,230 +439,18 @@ class Cyberpunk2077World(World):
             name,
             item_data.classification,
             None,  # Events always have code=None
-            self.player
+            self.player,
         )
-
-
-    def generate_basic(self) -> None:
-        """Keep player priority locations, and release built-in priority behind locks.
-
-        District access tokens are the only progression items. Archipelago's priority
-        retry must place any remaining progression onto leftover PRIORITY checks, and
-        it raises FillError when it cannot. A built-in PRIORITY check behind a district
-        gate cannot hold the token that opens that gate, and a non-local token cannot
-        sit on this player's own checks, so those built-in priorities deadlock a
-        two-player seed.
-
-        Checks the player named in priority_locations stay PRIORITY even when they are
-        not reachable yet. Built-in PRIORITY checks that an empty inventory cannot
-        reach become ordinary checks, so the normal progression fill can place tokens
-        there after the gate is actually open. Marking every token as an early item
-        is not used: that fill only sees sphere-1 locations and puts every token there.
-        """
-        explicit_priority = {
-            str(name) for name in self.options.priority_locations.value
-        }
-        for name in explicit_priority:
-            try:
-                location = self.multiworld.get_location(name, self.player)
-            except KeyError:
-                continue
-            if location.progress_type != LocationProgressType.EXCLUDED:
-                location.progress_type = LocationProgressType.PRIORITY
-
-        state = CollectionState(self.multiworld)
-        for location in self.multiworld.get_locations(self.player):
-            if location.progress_type != LocationProgressType.PRIORITY:
-                continue
-            if location.name in explicit_priority:
-                continue
-            if not location.can_reach(state):
-                location.progress_type = LocationProgressType.DEFAULT
-
-    def pre_fill(self) -> None:
-        """Place gate tokens that explicit priority checks need, without sphere-1 dumping.
-
-        Built-in priorities behind a lock were released in generate_basic. A priority check
-        the player named is still PRIORITY, but the core priority retry cannot see it until
-        its district token is already in the world. Place only tokens that unlock one of
-        those checks onto a check that is already reachable, then let the normal fill put
-        the remaining tokens where logic allows. If a named check stays unreachable after
-        every access token has been tried, generation stops with the check's name instead
-        of leaving the priority flag in place and filling it with junk.
-        """
-        cyberpunk_players = [
-            player
-            for player in self.multiworld.player_ids
-            if self.multiworld.worlds[player].game == self.game
-        ]
-        if not cyberpunk_players or self.player != min(cyberpunk_players):
-            return
-        if getattr(self.multiworld, "_cp2077_priority_gate_fill_done", False):
-            return
-        self.multiworld._cp2077_priority_gate_fill_done = True
-
-        explicit = self._explicit_priority_locations(cyberpunk_players)
-        if not explicit:
-            return
-
-        from Fill import FillError
-
-        for _ in range(len(explicit) + len(self.multiworld.itempool) + 1):
-            state = self.multiworld.state
-            locked = [location for location in explicit if not location.can_reach(state)]
-            if not locked:
-                unsustainable = [
-                    location for location in explicit
-                    if not any(
-                        item.advancement and location.can_fill(state, item)
-                        for item in self.multiworld.itempool
-                    )
-                ]
-                if unsustainable:
-                    names = "\n".join(
-                        f"- {self.multiworld.get_player_name(location.player)}: {location.name}"
-                        for location in unsustainable
-                    )
-                    raise FillError(
-                        "Cyberpunk 2077 cannot put a progression item on these priority_locations. "
-                        "Reaching them already requires every district access token that could legally "
-                        "be placed there, so the checks can only roll filler. Remove them from "
-                        "priority_locations, or turn off a district restriction on the path to them.\n"
-                        f"{names}",
-                        multiworld=self.multiworld,
-                    )
-                return
-
-            placed = False
-            for item in list(self.multiworld.itempool):
-                if not item.name.endswith(" Access Token") or not item.advancement:
-                    continue
-                if not self._token_unlocks_priority(state, item, locked):
-                    continue
-                spot = self._open_spot_for_token(state, item, explicit)
-                if spot is None:
-                    continue
-                self.multiworld.itempool.remove(item)
-                self.multiworld.push_item(spot, item, True)
-                placed = True
-                break
-
-            if not placed:
-                names = "\n".join(
-                    f"- {self.multiworld.get_player_name(location.player)}: {location.name}"
-                    for location in locked
-                )
-                raise FillError(
-                    "Cyberpunk 2077 could not reach these priority_locations by placing a "
-                    "district access token on a check that is already reachable. Priority "
-                    "fill would otherwise have no legal progression item for them. Remove "
-                    "the checks from priority_locations, or turn off the district restriction "
-                    f"that locks them.\n{names}",
-                    multiworld=self.multiworld,
-                )
-
-        raise FillError(
-            "Cyberpunk 2077 stopped while unlocking priority_locations. The district token "
-            "placement did not finish.",
-            multiworld=self.multiworld,
-        )
-
-    def _explicit_priority_locations(self, players: list[int]) -> list:
-        locations = []
-        for player in players:
-            world = self.multiworld.worlds[player]
-            for name in world.options.priority_locations.value:
-                try:
-                    location = self.multiworld.get_location(str(name), player)
-                except KeyError:
-                    continue
-                if location.progress_type == LocationProgressType.PRIORITY:
-                    locations.append(location)
-        return locations
-
-    def _open_spot_for_token(self, state: CollectionState, item: Item, explicit: list):
-        reserved = {(location.player, location.name) for location in explicit}
-        open_spots = []
-        reserved_spots = []
-        for location in self.multiworld.get_unfilled_locations():
-            if not location.can_fill(state, item):
-                continue
-            if (location.player, location.name) in reserved:
-                reserved_spots.append(location)
-            else:
-                open_spots.append(location)
-        spots = open_spots or reserved_spots
-        if not spots:
-            return None
-        return self.multiworld.random.choice(spots)
-
-    def _token_unlocks_priority(self, state: CollectionState, item: Item, locked: list) -> bool:
-        """True when collecting this token removes a prerequisite blocker for a priority check."""
-        trial = state.copy()
-        trial.collect(item, True)
-        for location in locked:
-            if self._priority_chain_progress(trial, location) < self._priority_chain_progress(state, location):
-                return True
-        return False
-
-    def _priority_chain_progress(self, state: CollectionState, location) -> tuple[int, int]:
-        """Fewer blocked checks is better. An opened region on a still-blocked check is partial progress.
-
-        Some main-quest checks sit in two districts at once, so neither token alone removes the
-        check from the blocker list. Opening one of those regions still has to count.
-        """
-        blocked = self._unreachable_priority_chain(state, location)
-        opened_regions = sum(1 for current in blocked if current.parent_region.can_reach(state))
-        return (len(blocked), -opened_regions)
-
-    def _unreachable_priority_chain(self, state: CollectionState, location) -> list:
-        from .rules import get_active_location_prerequisites
-
-        edges = get_active_location_prerequisites(self.multiworld.worlds[location.player])
-        pending = [location.name]
-        seen: set[str] = set()
-        blocked = []
-        while pending:
-            name = pending.pop()
-            if name in seen:
-                continue
-            seen.add(name)
-            try:
-                current = self.multiworld.get_location(name, location.player)
-            except KeyError:
-                continue
-            if current.can_reach(state):
-                continue
-            blocked.append(current)
-            required = edges.get(name)
-            if required is None:
-                continue
-            if hasattr(required, "names"):
-                pending.extend(required.names)
-            elif isinstance(required, tuple):
-                pending.extend(required)
-            else:
-                pending.append(required)
-        return blocked
 
     def set_rules(self) -> None:
         """
         Define access rules for regions and locations.
 
-        Rules determine what items are needed to:
-        - Travel between regions (region access rules)
-        - Complete specific locations (location access rules)
-        - Beat the game (victory condition)
-
-        Rules are lambda functions that check the player's current item collection.
-        Example: lambda state: state.has("Mantis Blades", player)
-
         The actual implementation is in rules.py for better organization.
         """
         set_rules(self)
 
-
-    def fill_slot_data(self) -> Dict[str, Any]:
+    def fill_slot_data(self) -> dict[str, Any]:
         """
         Create data to send to the client when connecting.
 
@@ -659,7 +463,7 @@ class Cyberpunk2077World(World):
         """
         # Return any data the client needs to know about this player's world
         # This data is accessible to the game bridge via self.slot_data
-        slot_data: Dict[str, Any] = {
+        slot_data: dict[str, Any] = {
             "world_version": 2,  # Version of your world implementation
             # Configuration options sent to RedScript client via slot_data
             "death_link": bool(self.options.death_link.value),
@@ -685,7 +489,7 @@ class Cyberpunk2077World(World):
             # "skill_points_as_items": bool(self.options.skill_points_as_items.value),
         }
         if bool(self.options.vendor_sanity.value):
-            stock_records: List[str] = []
+            stock_records: list[str] = []
             for internal_key in VENDOR_CHECK_INTERNAL_KEYS:
                 parsed = _vendor_stock_parts_from_check_name(internal_key)
                 if parsed is None:
@@ -715,4 +519,3 @@ class Cyberpunk2077World(World):
     @staticmethod
     def _sanitize_vendor_stock_token(value: str) -> str:
         return value.replace(":", " ").replace(",", " ").strip()
-

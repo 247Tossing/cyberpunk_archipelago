@@ -119,7 +119,7 @@ Two GitHub Actions workflows exercise `worlds/cyberpunk2077` against a real Arch
 
 Per the official guidance, fuzz-style random generation runs as part of the **release** workflow rather than every PR; failures found by fuzzing should get a small, targeted `test_*.py` reproducer under `worlds/cyberpunk2077/test/`.
 
-> **Note:** District Restriction Type defaults to **None**. Gating every major district behind its own always-required Access Token left too few always-reachable locations to place all of those tokens, causing `Fill.FillError` during generation. If you opt into `Require District Token`, consider disabling a few districts (`district_restrict_*` options) unless you've verified generation still succeeds with all of them enabled.
+> **Note:** District Restriction Type defaults to **Require District Token**. Built-in `LocationProgressType.PRIORITY` flags that used to cause `Fill.FillError` when all major districts were token-gated have been removed (`progress_type` now defaults to `DEFAULT` except for missable/excluded checks), so all major districts can be gated out of the box.
 
 ### Running unit tests locally
 

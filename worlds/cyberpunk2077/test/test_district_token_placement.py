@@ -10,36 +10,43 @@ from __future__ import annotations
 import random
 import unittest
 from argparse import Namespace
-from collections import Counter
+from collections.abc import Sequence
+from typing import Any
 
-from BaseClasses import CollectionState, LocationProgressType, MultiWorld
+from BaseClasses import CollectionState, Location, LocationProgressType, MultiWorld
 from Fill import FillError, balance_multiworld_progression, distribute_items_restrictive
 from Options import StartInventoryPool
-from worlds import AutoWorld
+from worlds.alttp import ALTTPWorld
+from worlds.AutoWorld import World, call_all
 from worlds.generic.Rules import exclusion_rules, locality_rules
 
 from .. import Cyberpunk2077World
+from ..locations import location_table
 
 
-def _generate(players: int, options: dict, seed: int) -> MultiWorld:
-    """Run the same stages as Generate.py through progression balancing."""
-    worlds = [Cyberpunk2077World for _ in range(players)]
+def _generate_multiworld(
+    world_types: Sequence[type[World]],
+    options_per_player: Sequence[dict[str, Any]],
+    seed: int,
+) -> tuple[MultiWorld, dict[int, dict[str, int]], dict[int, dict[str, int]]]:
+    """Run the same stages as Main.py through progression balancing."""
+    players = len(world_types)
     multiworld = MultiWorld(players)
-    multiworld.game = {player: world_type.game for player, world_type in enumerate(worlds, 1)}
+    multiworld.game = {player: world_type.game for player, world_type in enumerate(world_types, 1)}
     multiworld.player_name = {player: f"P{player}" for player in multiworld.player_ids}
     multiworld.set_seed(seed)
     random.seed(multiworld.seed)
 
     args = Namespace()
-    for player, world_type in enumerate(worlds, 1):
+    for player, (world_type, player_options) in enumerate(zip(world_types, options_per_player, strict=True), 1):
         for key, option in world_type.options_dataclass.type_hints.items():
             updated = getattr(args, key, {})
-            updated[player] = option.from_any(options.get(key, option.default))
+            updated[player] = option.from_any(player_options.get(key, option.default))
             setattr(args, key, updated)
     multiworld.set_options(args)
     multiworld.state = CollectionState(multiworld)
 
-    AutoWorld.call_all(multiworld, "generate_early")
+    call_all(multiworld, "generate_early")
     for player in multiworld.player_ids:
         world = multiworld.worlds[player]
         for item_name, count in world.options.start_inventory.value.items():
@@ -49,27 +56,56 @@ def _generate(players: int, options: dict, seed: int) -> MultiWorld:
         for item_name, count in from_pool.items():
             for _ in range(count):
                 multiworld.push_precollected(multiworld.create_item(item_name, player))
+            early = multiworld.early_items[player].get(item_name, 0)
+            if early:
+                multiworld.early_items[player][item_name] = max(0, early - count)
+        world.options.non_local_items.value -= world.options.local_items.value
+        world.options.non_local_items.value -= set(multiworld.local_early_items[player])
     if multiworld.players == 1:
         multiworld.worlds[1].options.non_local_items.value = set()
         multiworld.worlds[1].options.local_items.value = set()
 
-    AutoWorld.call_all(multiworld, "create_regions")
-    AutoWorld.call_all(multiworld, "create_items")
-    AutoWorld.call_all(multiworld, "set_rules")
+    call_all(multiworld, "create_regions")
+    call_all(multiworld, "create_items")
+    call_all(multiworld, "set_rules")
     for player in multiworld.player_ids:
         world = multiworld.worlds[player]
         exclusion_rules(multiworld, player, world.options.exclude_locations.value)
         world.options.priority_locations.value -= world.options.exclude_locations.value
+        world_excluded_locations: set[str] = set()
+        for location_name in world.options.priority_locations.value:
+            try:
+                location = multiworld.get_location(location_name, player)
+            except KeyError:
+                continue
+            if location.progress_type != LocationProgressType.EXCLUDED:
+                location.progress_type = LocationProgressType.PRIORITY
+            else:
+                world_excluded_locations.add(location_name)
+        world.options.priority_locations.value -= world_excluded_locations
     if multiworld.players > 1:
         locality_rules(multiworld)
-    AutoWorld.call_all(multiworld, "connect_entrances")
-    AutoWorld.call_all(multiworld, "generate_basic")
+    call_all(multiworld, "connect_entrances")
+    call_all(multiworld, "generate_basic")
     _remove_start_inventory_from_pool(multiworld)
 
-    AutoWorld.call_all(multiworld, "pre_fill")
+    pre_fill_prog_before = {player: dict(multiworld.state.prog_items[player]) for player in multiworld.player_ids}
+    call_all(multiworld, "pre_fill")
+    pre_fill_prog_after = {player: dict(multiworld.state.prog_items[player]) for player in multiworld.player_ids}
+
     distribute_items_restrictive(multiworld, "swap")
     if multiworld.players > 1:
         balance_multiworld_progression(multiworld)
+    return multiworld, pre_fill_prog_before, pre_fill_prog_after
+
+
+def _generate(players: int, options: dict[str, Any], seed: int) -> MultiWorld:
+    """Generate a Cyberpunk-only multiworld with uniform options."""
+    multiworld, _, _ = _generate_multiworld(
+        [Cyberpunk2077World for _ in range(players)],
+        [options for _ in range(players)],
+        seed,
+    )
     return multiworld
 
 
@@ -94,6 +130,13 @@ def _remove_start_inventory_from_pool(multiworld: MultiWorld) -> None:
         kept.extend(multiworld.worlds[player].create_filler() for _ in range(removed))
     assert len(kept) == len(multiworld.itempool)
     multiworld.itempool[:] = kept
+
+
+def _reachable_spheres(test: unittest.TestCase, multiworld: MultiWorld) -> list[set[Location]]:
+    spheres = list(multiworld.get_spheres())
+    test.assertTrue(spheres)
+    test.assertTrue(all(spheres), f"Unexpected unreachable locations in spheres: {spheres}")
+    return spheres
 
 
 def _token_spheres(multiworld: MultiWorld) -> list[tuple[int, str, int, int]]:
@@ -126,22 +169,38 @@ def _assert_no_early_requests(test: unittest.TestCase, multiworld: MultiWorld) -
 
 
 class TestBuiltinPriorityAndEarlyFill(unittest.TestCase):
-    def test_gated_builtin_priority_is_released_and_open_priority_stays(self) -> None:
-        multiworld = _generate(2, {"district_restriction_type": 1}, seed=1)
+    def test_no_builtin_priority_locations_exist(self) -> None:
+        for key, data in location_table.items():
+            self.assertNotEqual(
+                data.progress_type,
+                LocationProgressType.PRIORITY,
+                f"{key} unexpectedly defines built-in PRIORITY",
+            )
+
+        multiworld, before, after = _generate_multiworld(
+            [Cyberpunk2077World, Cyberpunk2077World],
+            [{"district_restriction_type": 1}, {"district_restriction_type": 1}],
+            seed=1,
+        )
+        self.assertEqual(before, {1: {}, 2: {}})
+        self.assertEqual(after, {1: {}, 2: {}})
         _assert_no_early_requests(self, multiworld)
         for player in (1, 2):
-            self.assertEqual(
-                multiworld.get_location("Prologue - Love Like Fire", player).progress_type,
-                LocationProgressType.PRIORITY,
-            )
-            self.assertEqual(
-                multiworld.get_location("Main - Transmission", player).progress_type,
-                LocationProgressType.DEFAULT,
-            )
-            self.assertEqual(
-                multiworld.get_location("Point of No Return - Nocturne Op55N1", player).progress_type,
-                LocationProgressType.DEFAULT,
-            )
+            for location in multiworld.get_locations(player):
+                self.assertIn(
+                    location.progress_type,
+                    (LocationProgressType.DEFAULT, LocationProgressType.EXCLUDED),
+                    f"{location.name} should not default to PRIORITY",
+                )
+            for default_check in (
+                "Prologue - Love Like Fire",
+                "Main - Transmission",
+                "Point of No Return - Nocturne Op55N1",
+            ):
+                self.assertEqual(
+                    multiworld.get_location(default_check, player).progress_type,
+                    LocationProgressType.DEFAULT,
+                )
 
     def test_explicit_reachable_priority_receives_progression(self) -> None:
         multiworld = _generate(
@@ -157,6 +216,8 @@ class TestBuiltinPriorityAndEarlyFill(unittest.TestCase):
             self.assertEqual(location.progress_type, LocationProgressType.PRIORITY)
             self.assertIsNotNone(location.item)
             self.assertTrue(location.item.advancement)
+        _assert_no_early_requests(self, multiworld)
+        _assert_not_blanket_sphere1(self, _token_spheres(multiworld))
 
     def test_explicit_satisfiable_gated_priority_is_kept(self) -> None:
         multiworld = _generate(
@@ -173,22 +234,50 @@ class TestBuiltinPriorityAndEarlyFill(unittest.TestCase):
             self.assertIsNotNone(location.item)
             self.assertTrue(location.item.advancement)
             self.assertNotEqual(location.item.player, location.player)
-        rows = _token_spheres(multiworld)
-        _assert_not_blanket_sphere1(self, rows)
+        _assert_no_early_requests(self, multiworld)
+        _assert_not_blanket_sphere1(self, _token_spheres(multiworld))
 
-    def test_explicit_priority_that_requires_every_token_is_a_clear_error(self) -> None:
-        with self.assertRaises(FillError) as caught:
-            _generate(
-                2,
+    def test_mixed_multiworld_nocturne_priority_with_alttp_succeeds(self) -> None:
+        multiworld, before, after = _generate_multiworld(
+            [Cyberpunk2077World, ALTTPWorld],
+            [
                 {
                     "district_restriction_type": 1,
                     "priority_locations": ["Point of No Return - Nocturne Op55N1"],
                 },
-                seed=1,
-            )
-        message = str(caught.exception)
-        self.assertIn("Point of No Return - Nocturne Op55N1", message)
-        self.assertIn("priority_locations", message)
+                {},
+            ],
+            seed=1,
+        )
+        self.assertEqual(before, {1: {}, 2: {}})
+        self.assertEqual(after, {1: {}, 2: {}})
+        _assert_no_early_requests(self, multiworld)
+
+        nocturne = multiworld.get_location("Point of No Return - Nocturne Op55N1", 1)
+        self.assertEqual(nocturne.progress_type, LocationProgressType.PRIORITY)
+        self.assertIsNotNone(nocturne.item)
+        self.assertTrue(nocturne.item.advancement)
+        self.assertEqual(nocturne.item.player, 2)
+
+        _assert_not_blanket_sphere1(self, _token_spheres(multiworld))
+        spheres = _reachable_spheres(self, multiworld)
+        self.assertGreaterEqual(len(spheres), 3)
+        multiworld.spoiler.create_playthrough(create_paths=False)
+        self.assertIn("Victory", str(multiworld.spoiler.playthrough))
+
+    def test_unsatisfiable_nocturne_priority_raises_fill_error(self) -> None:
+        for players in (1, 2):
+            with self.subTest(players=players):
+                with self.assertRaises(FillError) as caught:
+                    _generate(
+                        players,
+                        {
+                            "district_restriction_type": 1,
+                            "priority_locations": ["Point of No Return - Nocturne Op55N1"],
+                        },
+                        seed=1,
+                    )
+                self.assertIn("Point of No Return - Nocturne Op55N1", str(caught.exception))
 
 
 class TestDistrictTokenDistribution(unittest.TestCase):
@@ -292,18 +381,14 @@ class TestDistrictTokenDistribution(unittest.TestCase):
 
 
 class TestSphereSpreadShape(unittest.TestCase):
-    def test_seed1_two_player_matches_recorded_shape(self) -> None:
-        multiworld = _generate(2, {"district_restriction_type": 1}, seed=1)
-        counts = Counter(sphere for sphere, *_ in _token_spheres(multiworld))
-        # Natural fill, not a scripted sphere schedule: record the seed-1 shape
-        # so a return of the early-item collapse (12 tokens in sphere 1) fails.
-        self.assertEqual(dict(counts), {1: 6, 2: 5, 3: 1})
-        multiworld.spoiler.create_playthrough(create_paths=False)
-        play_counts: Counter[str] = Counter()
-        for sphere, entries in multiworld.spoiler.playthrough.items():
-            if not isinstance(entries, dict):
-                continue
-            for item_name in entries.values():
-                if " Access Token" in str(item_name):
-                    play_counts[sphere] += 1
-        self.assertEqual({int(key): value for key, value in play_counts.items()}, {1: 6, 2: 5, 3: 1})
+    def test_two_player_healthy_multi_sphere_spread_seeds_1_through_10(self) -> None:
+        for seed in range(1, 11):
+            with self.subTest(seed=seed):
+                multiworld = _generate(2, {"district_restriction_type": 1}, seed=seed)
+                spheres = _reachable_spheres(self, multiworld)
+                self.assertGreaterEqual(len(spheres), 3)
+                sphere1_names = {loc.name for loc in spheres[0]}
+                self.assertNotIn("Victory", sphere1_names)
+                _assert_not_blanket_sphere1(self, _token_spheres(multiworld))
+                multiworld.spoiler.create_playthrough(create_paths=False)
+                self.assertIn("Victory", str(multiworld.spoiler.playthrough))

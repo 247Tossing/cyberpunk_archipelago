@@ -155,43 +155,44 @@ item_table: Dict[str, ItemData] = {
 
     "Westbrook Access Token" : ItemData(
         name = "ap_dat_westbrookAccessToken",
-        classification = ItemClassification.progression | ItemClassification.skip_balancing,
+        classification = ItemClassification.progression,
         category = ItemCategory.DISTRICT_TOKEN
     ),
 
     "City Center Access Token" : ItemData(
         name = "ap_dat_cityCenterAccessToken",
-        classification = ItemClassification.progression | ItemClassification.skip_balancing,
+        classification = ItemClassification.progression,
         category = ItemCategory.DISTRICT_TOKEN
     ),
 
     "Heywood Access Token" : ItemData(
         name = "ap_dat_heywoodAccessToken",
-        classification = ItemClassification.progression | ItemClassification.skip_balancing,
+        classification = ItemClassification.progression,
         category = ItemCategory.DISTRICT_TOKEN
     ),
 
     "Santo Domingo Access Token" : ItemData(
         name = "ap_dat_santoDomingoAccessToken",
-        classification = ItemClassification.progression | ItemClassification.skip_balancing,
+        classification = ItemClassification.progression,
         category = ItemCategory.DISTRICT_TOKEN
     ),
 
     "Pacifica Access Token" : ItemData(
         name = "ap_dat_pacificaAccessToken",
-        classification = ItemClassification.progression | ItemClassification.skip_balancing,
+        classification = ItemClassification.progression,
         category = ItemCategory.DISTRICT_TOKEN
     ),
 
     "Dogtown Access Token" : ItemData(
         name = "ap_dat_dogtownAccessToken",
-        classification = ItemClassification.progression | ItemClassification.skip_balancing,
+        classification = ItemClassification.progression,
+        dlc_only = True,
         category = ItemCategory.DISTRICT_TOKEN
     ),
 
     "Badlands Access Token" : ItemData(
         name = "ap_dat_badlandsAccessToken",
-        classification = ItemClassification.progression | ItemClassification.skip_balancing,
+        classification = ItemClassification.progression,
         category = ItemCategory.DISTRICT_TOKEN
     ),
 
@@ -536,7 +537,7 @@ item_table: Dict[str, ItemData] = {
 
     "Tier 5 Quickhack Component" : ItemData(
         name="ap_inv_Items.LegendaryQuickhackMaterial1",
-        classification=ItemClassification.filler,
+        classification=ItemClassification.useful,
         category=ItemCategory.MISC,
     ),
 
@@ -646,6 +647,23 @@ def _assign_item_codes(table: Dict[str, ItemData]) -> None:
 
 
 _assign_item_codes(item_table)
+
+FILLER_ITEM_NAMES: tuple[str, ...] = tuple(
+    name
+    for name, data in item_table.items()
+    if data.code is not None
+    and data.category != ItemCategory.QUICKHACK
+    and not (
+        data.classification
+        & (ItemClassification.progression | ItemClassification.useful | ItemClassification.trap)
+    )
+)
+
+TRAP_ITEM_NAMES: tuple[str, ...] = tuple(
+    name
+    for name, data in item_table.items()
+    if data.code is not None and data.category == ItemCategory.TRAP
+)
 
 
 # ===== DERIVED MAPPINGS =====

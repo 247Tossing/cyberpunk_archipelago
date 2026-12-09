@@ -179,13 +179,13 @@ location_table: Dict[str, LocationData] = {
     "Ending Reached" : LocationData(display_name="Ending Reached", regions=("Watson",), category=LocationCategory.MAIN_QUEST),
     # Tutorial might get re-added if requested
     #"q000_tutorial": LocationData(display_name="Prologue - Practice Makes Perfect", regions=("Watson",), category=LocationCategory.MAIN_QUEST),
-    "q001_intro": LocationData(display_name="Prologue - The Rescue", regions=("Watson",), category=LocationCategory.MAIN_QUEST),
+    "q001_intro": LocationData(display_name="Prologue - The Rescue", regions=("Watson",), category=LocationCategory.MAIN_QUEST, prerequisite="Lifepath Chosen"),
     "q001_01_victor": LocationData(display_name="Prologue - The Ripperdoc", regions=("Watson",), category=LocationCategory.MAIN_QUEST, prerequisite="Prologue - The Rescue"),
     "q001_02_dex": LocationData(display_name="Prologue - The Ride", regions=("Watson",), category=LocationCategory.MAIN_QUEST, prerequisite="Prologue - The Ripperdoc"),
-    "q003_maelstrom": LocationData(display_name="Prologue - The Pickup", regions=("Watson",), category=LocationCategory.MAIN_QUEST),
-    "q004_braindance": LocationData(display_name="Prologue - The Information", regions=("Watson",), category=LocationCategory.MAIN_QUEST),
+    "q003_maelstrom": LocationData(display_name="Prologue - The Pickup", regions=("Watson",), category=LocationCategory.MAIN_QUEST, prerequisite="Prologue - The Ride"),
+    "q004_braindance": LocationData(display_name="Prologue - The Information", regions=("Watson",), category=LocationCategory.MAIN_QUEST, prerequisite="Prologue - The Ride"),
     "q005_heist": LocationData(display_name="Prologue - The Heist", regions=("Watson",), category=LocationCategory.MAIN_QUEST, prerequisite=("Prologue - The Pickup", "Prologue - The Information")),
-    "q101_01_firestorm": LocationData(display_name="Prologue - Love Like Fire", regions=("Watson",), category=LocationCategory.MAIN_QUEST, progress_type=LocationProgressType.PRIORITY, prerequisite="Prologue - The Heist"),
+    "q101_01_firestorm": LocationData(display_name="Prologue - Love Like Fire", regions=("Watson",), category=LocationCategory.MAIN_QUEST, prerequisite="Prologue - The Heist"),
 
     # =================================
     # Post-Heist Main Story
@@ -200,13 +200,13 @@ location_table: Dict[str, LocationData] = {
     "q105_04_judys": LocationData(display_name="Main - Double Life", regions=("Watson",), category=LocationCategory.MAIN_QUEST, prerequisite="Main - Disasterpiece"),
     "q110_01_voodooboys": LocationData(display_name="Main - M'ap Tann Pèlen", regions=("Pacifica",), category=LocationCategory.MAIN_QUEST, prerequisite="Main - Double Life"),
     "q110_voodoo": LocationData(display_name="Main - I Walk the Line", regions=("Pacifica",), category=LocationCategory.MAIN_QUEST, prerequisite="Main - M'ap Tann Pèlen"),
-    "q110_03_cyberspace": LocationData(display_name="Main - Transmission", regions=("Pacifica",), category=LocationCategory.MAIN_QUEST, progress_type=LocationProgressType.PRIORITY, prerequisite="Main - I Walk the Line"),
-    "q108_johnny": LocationData(display_name="Main - Never Fade Away", regions=("Pacifica",), category=LocationCategory.MAIN_QUEST, prerequisite="Main - Playing for Time"),
+    "q110_03_cyberspace": LocationData(display_name="Main - Transmission", regions=("Pacifica",), category=LocationCategory.MAIN_QUEST, prerequisite="Main - I Walk the Line"),
+    "q108_johnny": LocationData(display_name="Main - Never Fade Away", regions=("Pacifica",), category=LocationCategory.MAIN_QUEST, prerequisite="Main - I Walk the Line"),
     "q112_01_old_friend": LocationData(display_name="Main - Down on the Street", regions=("City Center",), category=LocationCategory.MAIN_QUEST, prerequisite="Main - Playing for Time"),
     "q112_02_industrial_park": LocationData(display_name="Main - Gimme Danger", regions=("Santo Domingo", "Westbrook"), category=LocationCategory.MAIN_QUEST, prerequisite="Main - Down on the Street"),
     "q112_03_dashi_parade": LocationData(display_name="Main - Play It Safe", regions=("Westbrook",), category=LocationCategory.MAIN_QUEST, prerequisite="Main - Gimme Danger"),
-    "q112_04_hideout": LocationData(display_name="Main - Search and Destroy", regions=("Heywood",), category=LocationCategory.MAIN_QUEST, progress_type=LocationProgressType.PRIORITY, prerequisite="Main - Play It Safe"),
-    "02_sickness": LocationData(display_name="Point of No Return - Nocturne Op55N1", regions=("Heywood",), category=LocationCategory.MAIN_QUEST, progress_type=LocationProgressType.PRIORITY),
+    "q112_04_hideout": LocationData(display_name="Main - Search and Destroy", regions=("Heywood",), category=LocationCategory.MAIN_QUEST, prerequisite="Main - Play It Safe"),
+    "02_sickness": LocationData(display_name="Point of No Return - Nocturne Op55N1", regions=("Heywood",), category=LocationCategory.MAIN_QUEST),
 
     # =====================================
     # Phantom Liberty Checks
@@ -233,21 +233,21 @@ location_table: Dict[str, LocationData] = {
             "Main - Never Fade Away",
         ),
     ),
-    "q301_crash": LocationData(display_name="Phantom Liberty - Dog Eat Dog", regions=("Dogtown",), category=LocationCategory.DLC_MAIN, dlc_only=True, progress_type=LocationProgressType.PRIORITY, prerequisite="Phantom Liberty - Phantom Liberty"),
+    "q301_crash": LocationData(display_name="Phantom Liberty - Dog Eat Dog", regions=("Dogtown",), category=LocationCategory.DLC_MAIN, dlc_only=True, prerequisite="Phantom Liberty - Phantom Liberty"),
     "q301_finding_myers": LocationData(display_name="Phantom Liberty - Hole in the Sky", regions=("Dogtown",), category=LocationCategory.DLC_MAIN, dlc_only=True, prerequisite="Phantom Liberty - Dog Eat Dog"),
     "q301_q302_rescue_myers": LocationData(display_name="Phantom Liberty - Spider and the Fly", regions=("Dogtown",), category=LocationCategory.DLC_MAIN, dlc_only=True, prerequisite="Phantom Liberty - Hole in the Sky"),
-    "q302_reed": LocationData(display_name="Phantom Liberty - Lucretia My Reflection", regions=("Dogtown",), category=LocationCategory.DLC_MAIN, dlc_only=True, progress_type=LocationProgressType.PRIORITY, prerequisite="Phantom Liberty - Spider and the Fly"),
+    "q302_reed": LocationData(display_name="Phantom Liberty - Lucretia My Reflection", regions=("Dogtown",), category=LocationCategory.DLC_MAIN, dlc_only=True, prerequisite="Phantom Liberty - Spider and the Fly"),
     "q303_baron": LocationData(display_name="Phantom Liberty - The Damned", regions=("Dogtown",), category=LocationCategory.DLC_MAIN, dlc_only=True, prerequisite="Phantom Liberty - Lucretia My Reflection"),
     "q303_hands": LocationData(display_name="Phantom Liberty - Get It Together", regions=("Dogtown",), category=LocationCategory.DLC_MAIN, dlc_only=True, prerequisite="Phantom Liberty - The Damned"),
     "q303_songbird": LocationData(display_name="Phantom Liberty - You Know My Name", regions=("Dogtown",), category=LocationCategory.DLC_MAIN, dlc_only=True, prerequisite="Phantom Liberty - Get It Together"),
     "q304_stadium": LocationData(display_name="Phantom Liberty - Birds with Broken Wings", regions=("Dogtown",), category=LocationCategory.DLC_MAIN, dlc_only=True, prerequisite="Phantom Liberty - You Know My Name"),
     "q304_netrunners": LocationData(display_name="Phantom Liberty - I've Seen That Face Before", regions=("Dogtown",), category=LocationCategory.DLC_MAIN, dlc_only=True, prerequisite="Phantom Liberty - Birds with Broken Wings"),
-    "q304_deal": LocationData(display_name="Phantom Liberty - Firestarter", regions=("Dogtown",), category=LocationCategory.DLC_MAIN, dlc_only=True, progress_type=LocationProgressType.PRIORITY, prerequisite="Phantom Liberty - I've Seen That Face Before"),
+    "q304_deal": LocationData(display_name="Phantom Liberty - Firestarter", regions=("Dogtown",), category=LocationCategory.DLC_MAIN, dlc_only=True, prerequisite="Phantom Liberty - I've Seen That Face Before"),
     # Firestarter splits the finale into Reed vs Songbird paths; only one branch is
     # playable per run. Three abstract checks cover both paths (see APQuestLocationLookup).
     "pl_split_quest_1": LocationData(display_name="PL - Split Quest 1", regions=("Dogtown",), category=LocationCategory.DLC_MAIN, dlc_only=True, progress_type=LocationProgressType.EXCLUDED, prerequisite="Phantom Liberty - Firestarter"),
     "pl_split_quest_2": LocationData(display_name="PL - Split Quest 2", regions=("Dogtown",), category=LocationCategory.DLC_MAIN, dlc_only=True, progress_type=LocationProgressType.EXCLUDED, prerequisite="Phantom Liberty - Firestarter"),
-    "pl_split_quest_3": LocationData(display_name="PL - Split Quest 3", regions=("Dogtown",), category=LocationCategory.DLC_MAIN, dlc_only=True, progress_type=LocationProgressType.PRIORITY, prerequisite="Phantom Liberty - Firestarter"),
+    "pl_split_quest_3": LocationData(display_name="PL - Split Quest 3", regions=("Dogtown",), category=LocationCategory.DLC_MAIN, dlc_only=True, prerequisite="Phantom Liberty - Firestarter"),
     # "Who Wants to Live Forever" requires either finale path; the any_of(...) overlay
     # is applied in rules.py since PrereqAny cannot be imported here without a cycle.
     "q307_before_tomorrow": LocationData(display_name="Phantom Liberty - Who Wants to Live Forever", regions=("Dogtown",), category=LocationCategory.DLC_MAIN, dlc_only=True),
@@ -259,20 +259,20 @@ location_table: Dict[str, LocationData] = {
     # --- Panam Palmer (The Star Ending Arc) ---
     "sq004_riders_on_the_storm": LocationData(display_name="Riders on the Storm", regions=("Badlands",), category=LocationCategory.ENDING_SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="Main - Life During Wartime"),
     "sq027_01_basilisk_convoy": LocationData(display_name="With a Little Help from My Friends", regions=("Badlands",), category=LocationCategory.ENDING_SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="Riders on the Storm"),
-    "sq027_02_raffen_shiv_attack": LocationData(display_name="Queen of the Highway", regions=("Badlands",), category=LocationCategory.ENDING_SIDE_QUEST, progress_type=LocationProgressType.PRIORITY, prerequisite="With a Little Help from My Friends"), # CAPSTONE
+    "sq027_02_raffen_shiv_attack": LocationData(display_name="Queen of the Highway", regions=("Badlands",), category=LocationCategory.ENDING_SIDE_QUEST, prerequisite="With a Little Help from My Friends"), # CAPSTONE
 
     # --- Judy Alvarez Arc ---
     "sq026_01_suicide": LocationData(display_name="Both Sides, Now", regions=("Watson",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="Main - Playing for Time"),
     "sq026_02_maiko": LocationData(display_name="Ex-Factor", regions=("Watson",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="Both Sides, Now"),
     "sq026_03_pizza": LocationData(display_name="Talkin' 'bout a Revolution", regions=("Watson",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="Ex-Factor"),
     "sq026_04_hiromi": LocationData(display_name="Pisces", regions=("Westbrook",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="Talkin' 'bout a Revolution"),
-    "sq030_judy_romance": LocationData(display_name="Pyramid Song", regions=("Badlands", "Westbrook"), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.PRIORITY, prerequisite="Pisces"), # CAPSTONE
+    "sq030_judy_romance": LocationData(display_name="Pyramid Song", regions=("Badlands", "Westbrook"), category=LocationCategory.SIDE_QUEST, prerequisite="Pisces"), # CAPSTONE
 
     # --- River Ward & Peralez Arcs ---
     "sq012_lost_girl": LocationData(display_name="I Fought the Law", regions=("Heywood",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="Main - Playing for Time"), # Branches to both River and Peralez
-    "sq006_dream_on": LocationData(display_name="Dream On", regions=("City Center",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.PRIORITY, prerequisite="I Fought the Law"), # PERALEZ CAPSTONE
+    "sq006_dream_on": LocationData(display_name="Dream On", regions=("City Center",), category=LocationCategory.SIDE_QUEST, prerequisite="I Fought the Law"), # PERALEZ CAPSTONE
     "sq021_sick_dreams": LocationData(display_name="The Hunt", regions=("Heywood",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="I Fought the Law"),
-    "sq029_sobchak_romance": LocationData(display_name="Following the River", regions=("Santo Domingo", "Westbrook"), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.PRIORITY, prerequisite="The Hunt"), # RIVER CAPSTONE
+    "sq029_sobchak_romance": LocationData(display_name="Following the River", regions=("Santo Domingo", "Westbrook"), category=LocationCategory.SIDE_QUEST, prerequisite="The Hunt"), # RIVER CAPSTONE
 
     # --- Kerry Eurodyne & Samurai Arc ---
     "sq011_kerry": LocationData(display_name="Holdin' On", regions=("Westbrook",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite=("Chippin' In", "Blistering Love")),
@@ -281,12 +281,12 @@ location_table: Dict[str, LocationData] = {
     "sq017_kerry": LocationData(display_name="Rebel! Rebel!", regions=("Westbrook",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="A Like Supreme"),
     "sq017_01_riot_club": LocationData(display_name="I Don't Wanna Hear It", regions=("Watson",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="Rebel! Rebel!"),
     "sq017_02_lounge": LocationData(display_name="Off the Leash", regions=("Westbrook",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="I Don't Wanna Hear It"),
-    "sq028_kerry_romance": LocationData(display_name="Boat Drinks", regions=("Pacifica",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.PRIORITY, prerequisite="Off the Leash"), # CAPSTONE
+    "sq028_kerry_romance": LocationData(display_name="Boat Drinks", regions=("Pacifica",), category=LocationCategory.SIDE_QUEST, prerequisite="Off the Leash"), # CAPSTONE
 
     # --- Rogue & Johnny (The Sun Ending Arc) ---
     "sq031_smack_my_bitch_up": LocationData(display_name="A Cool Metal Fire", regions=("Watson",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="Main - Playing for Time"),
     "sq031_rogue": LocationData(display_name="Chippin' In", regions=("Watson",), category=LocationCategory.ENDING_SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="Main - Search and Destroy"),
-    "sq031_cinema": LocationData(display_name="Blistering Love", regions=("Westbrook",), category=LocationCategory.ENDING_SIDE_QUEST, progress_type=LocationProgressType.PRIORITY, prerequisite="Chippin' In"), # CAPSTONE
+    "sq031_cinema": LocationData(display_name="Blistering Love", regions=("Westbrook",), category=LocationCategory.ENDING_SIDE_QUEST, prerequisite="Chippin' In"), # CAPSTONE
 
 
     # =================================
@@ -304,7 +304,7 @@ location_table: Dict[str, LocationData] = {
     "sq025c05_scared": LocationData(display_name="Epistrophy: Northside", regions=("Watson",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="Tune Up"),
     "sq025c06_mean": LocationData(display_name="Epistrophy: Badlands", regions=("Badlands",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="Tune Up"),
     "sq025c07_suicidal": LocationData(display_name="Epistrophy: The Glen", regions=("Heywood",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="Tune Up"),
-    "sq025b_delamain_insurgence": LocationData(display_name="Don't Lose Your Mind", regions=("Heywood",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.PRIORITY, prerequisite=(
+    "sq025b_delamain_insurgence": LocationData(display_name="Don't Lose Your Mind", regions=("Heywood",), category=LocationCategory.SIDE_QUEST, prerequisite=(
         "Epistrophy",
         "Epistrophy: Wellsprings",
         "Epistrophy: North Oak",
@@ -320,15 +320,24 @@ location_table: Dict[str, LocationData] = {
     "sq024_badlands_race": LocationData(display_name="The Beast in Me: Badlands", regions=("Badlands",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="The Beast In Me"),
     "sq024_city_race": LocationData(display_name="The Beast in Me: City Center", regions=("City Center",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="The Beast In Me"),
     "sq024_santo_domingo_race": LocationData(display_name="The Beast in Me: Santo Domingo", regions=("Santo Domingo",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="The Beast In Me"),
-    "sq024_the_big_race": LocationData(display_name="The Beast in Me: The Big Race", regions=("Santo Domingo", "Westbrook"), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.PRIORITY, prerequisite="The Beast In Me"), # CAPSTONE
+    "sq024_the_big_race": LocationData(
+        display_name="The Beast in Me: The Big Race",
+        regions=("Santo Domingo", "Westbrook"),
+        category=LocationCategory.SIDE_QUEST,
+        prerequisite=(
+            "The Beast in Me: Badlands",
+            "The Beast in Me: City Center",
+            "The Beast in Me: Santo Domingo",
+        ),
+    ),  # CAPSTONE
 
     # --- Joshua Stephenson / Sinnerman Arc ---
     "sq023_hit_order": LocationData(display_name="Sinnerman", regions=("Santo Domingo",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="Main - Playing for Time"),
     "sq023_bd_passion": LocationData(display_name="There Is A Light That Never Goes Out", regions=("Westbrook",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="Sinnerman"),
-    "sq023_real_passion": LocationData(display_name="They Won't Go When I Go", regions=("Westbrook",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.PRIORITY, prerequisite="There Is A Light That Never Goes Out"), # CAPSTONE
+    "sq023_real_passion": LocationData(display_name="They Won't Go When I Go", regions=("Westbrook",), category=LocationCategory.SIDE_QUEST, prerequisite="There Is A Light That Never Goes Out"), # CAPSTONE
 
     # --- Early Game / Intro Standalones ---
-    "sq018_jackie": LocationData(display_name="Heroes", regions=("Heywood",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED), # Great quest, but narratively early; excluded to keep priority pool tight
+    "sq018_jackie": LocationData(display_name="Heroes", regions=("Heywood",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="Main - Playing for Time"), # Great quest, but narratively early; excluded to keep priority pool tight
     "sq_q001_tbug": LocationData(display_name="The Gift", regions=("Watson",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED),
     "sq_q001_wakako": LocationData(display_name="The Gig", regions=("Watson",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED),
     "sq_q001_wilson": LocationData(display_name="The Gun", regions=("Watson",), category=LocationCategory.SIDE_QUEST, progress_type=LocationProgressType.EXCLUDED),
@@ -468,13 +477,23 @@ location_table: Dict[str, LocationData] = {
     "mq025_05_glen": LocationData(display_name="Beat on the Brat: The Glen", regions=("Heywood",), category=LocationCategory.MINOR_QUEST, progress_type=LocationProgressType.EXCLUDED),
     "mq025_06_pacifica": LocationData(display_name="Beat on the Brat: Pacifica", regions=("Pacifica",), category=LocationCategory.MINOR_QUEST, progress_type=LocationProgressType.EXCLUDED),
     "mq025_07_fight_club": LocationData(display_name="Beat on the Brat: Rancho Coronado", regions=("Santo Domingo",), category=LocationCategory.MINOR_QUEST, progress_type=LocationProgressType.EXCLUDED),
-    "mq025_psycho_brawl": LocationData(display_name="Beat on the Brat", regions=("Pacifica",), category=LocationCategory.MINOR_QUEST), # CAPSTONE
+    "mq025_psycho_brawl": LocationData(
+        display_name="Beat on the Brat",
+        regions=("Pacifica",),
+        category=LocationCategory.MINOR_QUEST,
+        prerequisite=(
+            "Beat on the Brat: Kabuki",
+            "Beat on the Brat: Arroyo",
+            "Beat on the Brat: The Glen",
+            "Beat on the Brat: Rancho Coronado",
+        ),
+    ),  # CAPSTONE
 
     # --- Zen Master Arc ---
     "mq014_zen": LocationData(display_name="Imagine", regions=("City Center",), category=LocationCategory.MINOR_QUEST, progress_type=LocationProgressType.EXCLUDED),
-    "mq014_02_second": LocationData(display_name="Stairway To Heaven", regions=("Heywood",), category=LocationCategory.MINOR_QUEST, progress_type=LocationProgressType.EXCLUDED),
-    "mq014_03_third": LocationData(display_name="Poem Of The Atoms", regions=("Westbrook",), category=LocationCategory.MINOR_QUEST, progress_type=LocationProgressType.EXCLUDED),
-    "mq014_04_fourth": LocationData(display_name="Meetings Along The Edge", regions=("City Center",), category=LocationCategory.MINOR_QUEST, progress_type=LocationProgressType.PRIORITY), # CAPSTONE
+    "mq014_02_second": LocationData(display_name="Stairway To Heaven", regions=("Heywood",), category=LocationCategory.MINOR_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="Imagine"),
+    "mq014_03_third": LocationData(display_name="Poem Of The Atoms", regions=("Westbrook",), category=LocationCategory.MINOR_QUEST, progress_type=LocationProgressType.EXCLUDED, prerequisite="Stairway To Heaven"),
+    "mq014_04_fourth": LocationData(display_name="Meetings Along The Edge", regions=("City Center",), category=LocationCategory.MINOR_QUEST, prerequisite="Poem Of The Atoms"),  # CAPSTONE
 
     # --- Standard Minor Quests (Safe to leave as default filler) ---
     "mq002_veterans": LocationData(display_name="Gun Music", regions=("Santo Domingo",), category=LocationCategory.MINOR_QUEST),
@@ -506,14 +525,14 @@ location_table: Dict[str, LocationData] = {
     "mq057_motorbreath": LocationData(display_name="Motorbreath", regions=("Santo Domingo", "Westbrook"), category=LocationCategory.MINOR_QUEST),
     "mq058_semimaru_crystalcoat": LocationData(display_name="Where Eagles Dare", regions=("Westbrook",), category=LocationCategory.MINOR_QUEST),
     "mq059_freedom": LocationData(display_name="Freedom", regions=("Santo Domingo",), category=LocationCategory.MINOR_QUEST),
-    "archer_bandit": LocationData(display_name="Quartz 'Bandit'", regions=("Rancho Coronado", "Westbrook"), category=LocationCategory.MINOR_QUEST),
+    "archer_bandit": LocationData(display_name="Quartz 'Bandit'", regions=("Santo Domingo", "Westbrook"), category=LocationCategory.MINOR_QUEST),
 
     # =================================
     # Phantom Liberty Gigs
     # =================================
-    "sts_ep1_04": LocationData(display_name="Gig: Prototype in the Scraper", regions=("Dogtown",), category=LocationCategory.GIG, dlc_only=True, progress_type=LocationProgressType.PRIORITY),
-    "sts_ep1_08": LocationData(display_name="Gig: Spy in the Jungle", regions=("Dogtown",), category=LocationCategory.GIG, dlc_only=True, progress_type=LocationProgressType.PRIORITY),
-    "sts_ep1_10": LocationData(display_name="Gig: Waiting for Dodger", regions=("Dogtown",), category=LocationCategory.GIG, dlc_only=True, progress_type=LocationProgressType.PRIORITY),
+    "sts_ep1_04": LocationData(display_name="Gig: Prototype in the Scraper", regions=("Dogtown",), category=LocationCategory.GIG, dlc_only=True),
+    "sts_ep1_08": LocationData(display_name="Gig: Spy in the Jungle", regions=("Dogtown",), category=LocationCategory.GIG, dlc_only=True),
+    "sts_ep1_10": LocationData(display_name="Gig: Waiting for Dodger", regions=("Dogtown",), category=LocationCategory.GIG, dlc_only=True),
 
     # The rest remain excluded
     "sts_ep1_01": LocationData(display_name="Gig: Dogtown Saints", regions=("Dogtown",), category=LocationCategory.GIG, dlc_only=True, progress_type=LocationProgressType.EXCLUDED),
@@ -527,7 +546,7 @@ location_table: Dict[str, LocationData] = {
     "wst_ep1_11_bill_meeting": LocationData(display_name="New Person, Same Old Mistakes", regions=("Dogtown",), category=LocationCategory.DLC_SIDE, dlc_only=True, progress_type=LocationProgressType.EXCLUDED),
     "sts_ep1_08_steven_meeting_night_city": LocationData(display_name="The Show Must Go On", regions=("Dogtown",), category=LocationCategory.MINOR_QUEST, dlc_only=True, progress_type=LocationProgressType.EXCLUDED),
     "wst_ep1_09": LocationData(display_name="One Way or Another", regions=("Dogtown",), category=LocationCategory.MINOR_QUEST, dlc_only=True, progress_type=LocationProgressType.EXCLUDED), 
-    "mq033_ep1": LocationData(display_name="Tomorrow Never Knows", regions=("Dogtown",), category=LocationCategory.MINOR_QUEST, dlc_only=True, progress_type=LocationProgressType.PRIORITY),
+    "mq033_ep1": LocationData(display_name="Tomorrow Never Knows", regions=("Dogtown",), category=LocationCategory.MINOR_QUEST, dlc_only=True),
 
     # =================================
     # Unique Item Checks
@@ -537,10 +556,10 @@ location_table: Dict[str, LocationData] = {
     # Tarot
     # =================================
     # --- Phantom Liberty Tarot Counter (Dogtown) ---
-    "ap_tarot_26": LocationData(display_name="Collected 23 Tarot", regions=("Dogtown",), category=LocationCategory.TAROT, dlc_only=True, progress_type=LocationProgressType.EXCLUDED),
-    "ap_tarot_25": LocationData(display_name="Collected 24 Tarot", regions=("Dogtown",), category=LocationCategory.TAROT, dlc_only=True, progress_type=LocationProgressType.EXCLUDED),
-    "ap_tarot_24": LocationData(display_name="Collected 25 Tarot", regions=("Dogtown",), category=LocationCategory.TAROT, dlc_only=True, progress_type=LocationProgressType.EXCLUDED),
-    "ap_tarot_23": LocationData(display_name="Collected 26 Tarot", regions=("Dogtown",), category=LocationCategory.TAROT, dlc_only=True, progress_type=LocationProgressType.EXCLUDED),
+    "ap_tarot_23": LocationData(display_name="Collected 23 Tarot", regions=("Dogtown",), category=LocationCategory.TAROT, dlc_only=True, progress_type=LocationProgressType.EXCLUDED),
+    "ap_tarot_24": LocationData(display_name="Collected 24 Tarot", regions=("Dogtown",), category=LocationCategory.TAROT, dlc_only=True, progress_type=LocationProgressType.EXCLUDED),
+    "ap_tarot_25": LocationData(display_name="Collected 25 Tarot", regions=("Dogtown",), category=LocationCategory.TAROT, dlc_only=True, progress_type=LocationProgressType.EXCLUDED),
+    "ap_tarot_26": LocationData(display_name="Collected 26 Tarot", regions=("Dogtown",), category=LocationCategory.TAROT, dlc_only=True, progress_type=LocationProgressType.EXCLUDED),
 
     # --- Base Game Tarot Counter (Night City) ---
     "ap_tarot_1": LocationData(display_name="Collected 1 Tarot", regions=("Watson",), category=LocationCategory.TAROT, progress_type=LocationProgressType.EXCLUDED),
@@ -600,28 +619,28 @@ location_table: Dict[str, LocationData] = {
     "VendorCheck_Victor_3": LocationData(display_name="Victor's Shop 3", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
     "VendorCheck_CctDtnRipdoc_1": LocationData(display_name="Downtown Ripperdoc (Darius Clarke) 1", regions=("City Center",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
     "VendorCheck_CctDtnRipdoc_2": LocationData(display_name="Downtown Ripperdoc (Darius Clarke) 2", regions=("City Center",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
-    "VendorCheck_CctDtnRipdoc_3": LocationData(display_name="Downtown Ripperdoc (Darius Clarke) 3", regions=("City Center",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="ripperdoc"),
+    "VendorCheck_CctDtnRipdoc_3": LocationData(display_name="Downtown Ripperdoc (Darius Clarke) 3", regions=("City Center",), category=LocationCategory.VENDOR, vendor_subtype="ripperdoc"),
     "VendorCheck_HeySprRipperdoc_1": LocationData(display_name="Wellsprings Ripperdoc (Santiago Molina) 1", regions=("Heywood",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
     "VendorCheck_HeySprRipperdoc_2": LocationData(display_name="Wellsprings Ripperdoc (Santiago Molina) 2", regions=("Heywood",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
-    "VendorCheck_HeySprRipperdoc_3": LocationData(display_name="Wellsprings Ripperdoc (Santiago Molina) 3", regions=("Heywood",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="ripperdoc"),
+    "VendorCheck_HeySprRipperdoc_3": LocationData(display_name="Wellsprings Ripperdoc (Santiago Molina) 3", regions=("Heywood",), category=LocationCategory.VENDOR, vendor_subtype="ripperdoc"),
     "VendorCheck_PacWwdRipperdoc_1": LocationData(display_name="West Wind Estate Ripperdoc (Rony LaFleur) 1", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
     "VendorCheck_PacWwdRipperdoc_2": LocationData(display_name="West Wind Estate Ripperdoc (Rony LaFleur) 2", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
-    "VendorCheck_PacWwdRipperdoc_3": LocationData(display_name="West Wind Estate Ripperdoc (Rony LaFleur) 3", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="ripperdoc"),
+    "VendorCheck_PacWwdRipperdoc_3": LocationData(display_name="West Wind Estate Ripperdoc (Rony LaFleur) 3", regions=("Pacifica",), category=LocationCategory.VENDOR, vendor_subtype="ripperdoc"),
     "VendorCheck_CzConRipdoc_1": LocationData(display_name="Dogtown Ripperdoc (Eron Acedo) 1", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
     "VendorCheck_CzConRipdoc_2": LocationData(display_name="Dogtown Ripperdoc (Eron Acedo) 2", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
-    "VendorCheck_CzConRipdoc_3": LocationData(display_name="Dogtown Ripperdoc (Eron Acedo) 3", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, progress_type=LocationProgressType.PRIORITY, vendor_subtype="ripperdoc"),
+    "VendorCheck_CzConRipdoc_3": LocationData(display_name="Dogtown Ripperdoc (Eron Acedo) 3", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, vendor_subtype="ripperdoc"),
     "VendorCheck_CzMonumentAnderson_1": LocationData(display_name="Dogtown Ripperdoc (Anthony Anderson) 1", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
     "VendorCheck_CzMonumentAnderson_2": LocationData(display_name="Dogtown Ripperdoc (Anthony Anderson) 2", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
-    "VendorCheck_CzMonumentAnderson_3": LocationData(display_name="Dogtown Ripperdoc (Anthony Anderson) 3", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, progress_type=LocationProgressType.PRIORITY, vendor_subtype="ripperdoc"),
+    "VendorCheck_CzMonumentAnderson_3": LocationData(display_name="Dogtown Ripperdoc (Anthony Anderson) 3", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, vendor_subtype="ripperdoc"),
     "VendorCheck_CzMonumentFarida_1": LocationData(display_name="Dogtown Ripperdoc (Farida Nazeri) 1", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
     "VendorCheck_CzMonumentFarida_2": LocationData(display_name="Dogtown Ripperdoc (Farida Nazeri) 2", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
-    "VendorCheck_CzMonumentFarida_3": LocationData(display_name="Dogtown Ripperdoc (Farida Nazeri) 3", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, progress_type=LocationProgressType.PRIORITY, vendor_subtype="ripperdoc"),
+    "VendorCheck_CzMonumentFarida_3": LocationData(display_name="Dogtown Ripperdoc (Farida Nazeri) 3", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, vendor_subtype="ripperdoc"),
     "VendorCheck_StdArrRipperdoc_1": LocationData(display_name="Arroyo Ripperdoc (Rafael Pérez) 1", regions=("Santo Domingo",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
     "VendorCheck_StdArrRipperdoc_2": LocationData(display_name="Arroyo Ripperdoc (Rafael Pérez) 2", regions=("Santo Domingo",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
-    "VendorCheck_StdArrRipperdoc_3": LocationData(display_name="Arroyo Ripperdoc (Rafael Pérez) 3", regions=("Santo Domingo",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="ripperdoc"),
+    "VendorCheck_StdArrRipperdoc_3": LocationData(display_name="Arroyo Ripperdoc (Rafael Pérez) 3", regions=("Santo Domingo",), category=LocationCategory.VENDOR, vendor_subtype="ripperdoc"),
     "VendorCheck_StdRcrRipperdoc_1": LocationData(display_name="Rancho Coronado Ripperdoc (Octavio) 1", regions=("Santo Domingo",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
     "VendorCheck_StdRcrRipperdoc_2": LocationData(display_name="Rancho Coronado Ripperdoc (Octavio) 2", regions=("Santo Domingo",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
-    "VendorCheck_StdRcrRipperdoc_3": LocationData(display_name="Rancho Coronado Ripperdoc (Octavio) 3", regions=("Santo Domingo",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="ripperdoc"),
+    "VendorCheck_StdRcrRipperdoc_3": LocationData(display_name="Rancho Coronado Ripperdoc (Octavio) 3", regions=("Santo Domingo",), category=LocationCategory.VENDOR, vendor_subtype="ripperdoc"),
     "VendorCheck_WatKabRipperdoc01_1": LocationData(display_name="Kabuki Ripperdoc (Bucks' Clinic) 1", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
     "VendorCheck_WatKabRipperdoc01_2": LocationData(display_name="Kabuki Ripperdoc (Bucks' Clinic) 2", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
     "VendorCheck_WatKabRipperdoc01_3": LocationData(display_name="Kabuki Ripperdoc (Bucks' Clinic) 3", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
@@ -636,13 +655,13 @@ location_table: Dict[str, LocationData] = {
     "VendorCheck_CassiusRyder_3": LocationData(display_name="Cassius Ryder's Clinic 3", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
     "VendorCheck_WbrHilRipdoc_1": LocationData(display_name="Charter Hill Ripperdoc (Nina Kraviz) 1", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
     "VendorCheck_WbrHilRipdoc_2": LocationData(display_name="Charter Hill Ripperdoc (Nina Kraviz) 2", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
-    "VendorCheck_WbrHilRipdoc_3": LocationData(display_name="Charter Hill Ripperdoc (Nina Kraviz) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="ripperdoc"),
+    "VendorCheck_WbrHilRipdoc_3": LocationData(display_name="Charter Hill Ripperdoc (Nina Kraviz) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, vendor_subtype="ripperdoc"),
     "VendorCheck_WbrJpnRipperdoc01_1": LocationData(display_name="Japantown Ripperdoc (Clinic 01) 1", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
     "VendorCheck_WbrJpnRipperdoc01_2": LocationData(display_name="Japantown Ripperdoc (Clinic 01) 2", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
-    "VendorCheck_WbrJpnRipperdoc01_3": LocationData(display_name="Japantown Ripperdoc (Clinic 01) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="ripperdoc"),
+    "VendorCheck_WbrJpnRipperdoc01_3": LocationData(display_name="Japantown Ripperdoc (Clinic 01) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, vendor_subtype="ripperdoc"),
     "VendorCheck_WbrJpnRipperdoc02_1": LocationData(display_name="Japantown Ripperdoc (Clinic 02) 1", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
     "VendorCheck_WbrJpnRipperdoc02_2": LocationData(display_name="Japantown Ripperdoc (Clinic 02) 2", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
-    "VendorCheck_WbrJpnRipperdoc02_3": LocationData(display_name="Japantown Ripperdoc (Clinic 02) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="ripperdoc"),
+    "VendorCheck_WbrJpnRipperdoc02_3": LocationData(display_name="Japantown Ripperdoc (Clinic 02) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, vendor_subtype="ripperdoc"),
     # Stall 1 is the pre-camp-move Aldecaldos ripperdoc: it becomes unreachable once the
     # player finishes Panam's side-quest chain (capstone "Queen of the Highway") and the
     # camp relocates. All three slots are EXCLUDED so generation never places progression
@@ -658,7 +677,7 @@ location_table: Dict[str, LocationData] = {
     # prerequisite (see _get_vendor_location_prerequisites() in rules.py).
     "VendorCheck_BlsInaSe1Ripperdoc02_1": LocationData(display_name="Jackson Plains Ripperdoc (Stall 2) 1", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
     "VendorCheck_BlsInaSe1Ripperdoc02_2": LocationData(display_name="Jackson Plains Ripperdoc (Stall 2) 2", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="ripperdoc"),
-    "VendorCheck_BlsInaSe1Ripperdoc02_3": LocationData(display_name="Jackson Plains Ripperdoc (Stall 2) 3", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="ripperdoc"),
+    "VendorCheck_BlsInaSe1Ripperdoc02_3": LocationData(display_name="Jackson Plains Ripperdoc (Stall 2) 3", regions=("Badlands",), category=LocationCategory.VENDOR, vendor_subtype="ripperdoc"),
 
     # --- Weapon Vendors (vendor_subtype="gunsmith") ---
     "VendorCheck_2ndAmendment_1": LocationData(display_name="2nd Amendment Shop 1", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
@@ -666,63 +685,63 @@ location_table: Dict[str, LocationData] = {
     "VendorCheck_2ndAmendment_3": LocationData(display_name="2nd Amendment Shop 3", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
     "VendorCheck_CctDtnGunsmith_1": LocationData(display_name="Downtown Weapon Vendor 1", regions=("City Center",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
     "VendorCheck_CctDtnGunsmith_2": LocationData(display_name="Downtown Weapon Vendor 2", regions=("City Center",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
-    "VendorCheck_CctDtnGunsmith_3": LocationData(display_name="Downtown Weapon Vendor 3", regions=("City Center",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="gunsmith"),
+    "VendorCheck_CctDtnGunsmith_3": LocationData(display_name="Downtown Weapon Vendor 3", regions=("City Center",), category=LocationCategory.VENDOR, vendor_subtype="gunsmith"),
     "VendorCheck_HeyGleGunsmith_1": LocationData(display_name="The Glen Weapon Vendor 1", regions=("Heywood",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
     "VendorCheck_HeyGleGunsmith_2": LocationData(display_name="The Glen Weapon Vendor 2", regions=("Heywood",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
-    "VendorCheck_HeyGleGunsmith_3": LocationData(display_name="The Glen Weapon Vendor 3", regions=("Heywood",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="gunsmith"),
+    "VendorCheck_HeyGleGunsmith_3": LocationData(display_name="The Glen Weapon Vendor 3", regions=("Heywood",), category=LocationCategory.VENDOR, vendor_subtype="gunsmith"),
     "VendorCheck_HeyReyGunsmith_1": LocationData(display_name="Vista del Rey Weapon Vendor 1", regions=("Heywood",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
     "VendorCheck_HeyReyGunsmith_2": LocationData(display_name="Vista del Rey Weapon Vendor 2", regions=("Heywood",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
-    "VendorCheck_HeyReyGunsmith_3": LocationData(display_name="Vista del Rey Weapon Vendor 3", regions=("Heywood",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="gunsmith"),
+    "VendorCheck_HeyReyGunsmith_3": LocationData(display_name="Vista del Rey Weapon Vendor 3", regions=("Heywood",), category=LocationCategory.VENDOR, vendor_subtype="gunsmith"),
     "VendorCheck_HeySprGunsmith_1": LocationData(display_name="Wellsprings Weapon Vendor 1", regions=("Heywood",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
     "VendorCheck_HeySprGunsmith_2": LocationData(display_name="Wellsprings Weapon Vendor 2", regions=("Heywood",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
-    "VendorCheck_HeySprGunsmith_3": LocationData(display_name="Wellsprings Weapon Vendor 3", regions=("Heywood",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="gunsmith"),
+    "VendorCheck_HeySprGunsmith_3": LocationData(display_name="Wellsprings Weapon Vendor 3", regions=("Heywood",), category=LocationCategory.VENDOR, vendor_subtype="gunsmith"),
     "VendorCheck_PacWwdGunsmith_1": LocationData(display_name="West Wind Estate Weapon Vendor 1", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
     "VendorCheck_PacWwdGunsmith_2": LocationData(display_name="West Wind Estate Weapon Vendor 2", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
-    "VendorCheck_PacWwdGunsmith_3": LocationData(display_name="West Wind Estate Weapon Vendor 3", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="gunsmith"),
+    "VendorCheck_PacWwdGunsmith_3": LocationData(display_name="West Wind Estate Weapon Vendor 3", regions=("Pacifica",), category=LocationCategory.VENDOR, vendor_subtype="gunsmith"),
     "VendorCheck_StdArrGunsmith_1": LocationData(display_name="Arroyo Weapon Vendor 1", regions=("Santo Domingo",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
     "VendorCheck_StdArrGunsmith_2": LocationData(display_name="Arroyo Weapon Vendor 2", regions=("Santo Domingo",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
-    "VendorCheck_StdArrGunsmith_3": LocationData(display_name="Arroyo Weapon Vendor 3", regions=("Santo Domingo",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="gunsmith"),
+    "VendorCheck_StdArrGunsmith_3": LocationData(display_name="Arroyo Weapon Vendor 3", regions=("Santo Domingo",), category=LocationCategory.VENDOR, vendor_subtype="gunsmith"),
     "VendorCheck_StdRcrGunsmith_1": LocationData(display_name="Rancho Coronado Weapon Vendor (Gun-O-Rama) 1", regions=("Santo Domingo",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
     "VendorCheck_StdRcrGunsmith_2": LocationData(display_name="Rancho Coronado Weapon Vendor (Gun-O-Rama) 2", regions=("Santo Domingo",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
-    "VendorCheck_StdRcrGunsmith_3": LocationData(display_name="Rancho Coronado Weapon Vendor (Gun-O-Rama) 3", regions=("Santo Domingo",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="gunsmith"),
+    "VendorCheck_StdRcrGunsmith_3": LocationData(display_name="Rancho Coronado Weapon Vendor (Gun-O-Rama) 3", regions=("Santo Domingo",), category=LocationCategory.VENDOR, vendor_subtype="gunsmith"),
     "VendorCheck_WatNidGunsmith_1": LocationData(display_name="Northside Weapon Vendor (Iron & Lead) 1", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
     "VendorCheck_WatNidGunsmith_2": LocationData(display_name="Northside Weapon Vendor (Iron & Lead) 2", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
     "VendorCheck_WatNidGunsmith_3": LocationData(display_name="Northside Weapon Vendor (Iron & Lead) 3", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
     "VendorCheck_WbrJpnGunsmith_1": LocationData(display_name="Japantown Weapon Vendor (Rifles & Pistols) 1", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
     "VendorCheck_WbrJpnGunsmith_2": LocationData(display_name="Japantown Weapon Vendor (Rifles & Pistols) 2", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
-    "VendorCheck_WbrJpnGunsmith_3": LocationData(display_name="Japantown Weapon Vendor (Rifles & Pistols) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="gunsmith"),
+    "VendorCheck_WbrJpnGunsmith_3": LocationData(display_name="Japantown Weapon Vendor (Rifles & Pistols) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, vendor_subtype="gunsmith"),
     "VendorCheck_BlsInaSe1Gunsmith01a_1": LocationData(display_name="Jackson Plains Weapon Vendor (Marty Jenklow) 1", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
     "VendorCheck_BlsInaSe1Gunsmith01a_2": LocationData(display_name="Jackson Plains Weapon Vendor (Marty Jenklow) 2", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
-    "VendorCheck_BlsInaSe1Gunsmith01a_3": LocationData(display_name="Jackson Plains Weapon Vendor (Marty Jenklow) 3", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="gunsmith"),
+    "VendorCheck_BlsInaSe1Gunsmith01a_3": LocationData(display_name="Jackson Plains Weapon Vendor (Marty Jenklow) 3", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
     "VendorCheck_BlsInaSe1Gunsmith02_1": LocationData(display_name="Jackson Plains Weapon Vendor (Stall 2) 1", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
     "VendorCheck_BlsInaSe1Gunsmith02_2": LocationData(display_name="Jackson Plains Weapon Vendor (Stall 2) 2", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
-    "VendorCheck_BlsInaSe1Gunsmith02_3": LocationData(display_name="Jackson Plains Weapon Vendor (Stall 2) 3", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="gunsmith"),
+    "VendorCheck_BlsInaSe1Gunsmith02_3": LocationData(display_name="Jackson Plains Weapon Vendor (Stall 2) 3", regions=("Badlands",), category=LocationCategory.VENDOR, vendor_subtype="gunsmith"),
     "VendorCheck_BlsInaSe5Gunsmith_1": LocationData(display_name="Rocky Ridge Weapon Vendor 1", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
     "VendorCheck_BlsInaSe5Gunsmith_2": LocationData(display_name="Rocky Ridge Weapon Vendor 2", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
-    "VendorCheck_BlsInaSe5Gunsmith_3": LocationData(display_name="Rocky Ridge Weapon Vendor 3", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="gunsmith"),
+    "VendorCheck_BlsInaSe5Gunsmith_3": LocationData(display_name="Rocky Ridge Weapon Vendor 3", regions=("Badlands",), category=LocationCategory.VENDOR, vendor_subtype="gunsmith"),
     "VendorCheck_CzConGunsmith_1": LocationData(display_name="Dogtown Weapon Vendor 1", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
     "VendorCheck_CzConGunsmith_2": LocationData(display_name="Dogtown Weapon Vendor 2", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="gunsmith"),
-    "VendorCheck_CzConGunsmith_3": LocationData(display_name="Dogtown Weapon Vendor 3", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, progress_type=LocationProgressType.PRIORITY, vendor_subtype="gunsmith"),
+    "VendorCheck_CzConGunsmith_3": LocationData(display_name="Dogtown Weapon Vendor 3", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, vendor_subtype="gunsmith"),
 
     # --- Clothing Vendors (vendor_subtype="clothing") ---
     "VendorCheck_CctCpzClothing_1": LocationData(display_name="Corpo Plaza Clothing Vendor (Appel de Paris) 1", regions=("City Center",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
     "VendorCheck_CctCpzClothing_2": LocationData(display_name="Corpo Plaza Clothing Vendor (Appel de Paris) 2", regions=("City Center",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
-    "VendorCheck_CctCpzClothing_3": LocationData(display_name="Corpo Plaza Clothing Vendor (Appel de Paris) 3", regions=("City Center",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="clothing"),
+    "VendorCheck_CctCpzClothing_3": LocationData(display_name="Corpo Plaza Clothing Vendor (Appel de Paris) 3", regions=("City Center",), category=LocationCategory.VENDOR, vendor_subtype="clothing"),
     "VendorCheck_CctDtnClothing_1": LocationData(display_name="Downtown Clothing Vendor (Jinguji) 1", regions=("City Center",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
     "VendorCheck_CctDtnClothing_2": LocationData(display_name="Downtown Clothing Vendor (Jinguji) 2", regions=("City Center",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
-    "VendorCheck_CctDtnClothing_3": LocationData(display_name="Downtown Clothing Vendor (Jinguji) 3", regions=("City Center",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="clothing"),
+    "VendorCheck_CctDtnClothing_3": LocationData(display_name="Downtown Clothing Vendor (Jinguji) 3", regions=("City Center",), category=LocationCategory.VENDOR, vendor_subtype="clothing"),
     "VendorCheck_HeySprClothing_1": LocationData(display_name="Wellsprings Clothing Vendor (Stylishly) 1", regions=("Heywood",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
     "VendorCheck_HeySprClothing_2": LocationData(display_name="Wellsprings Clothing Vendor (Stylishly) 2", regions=("Heywood",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
-    "VendorCheck_HeySprClothing_3": LocationData(display_name="Wellsprings Clothing Vendor (Stylishly) 3", regions=("Heywood",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="clothing"),
+    "VendorCheck_HeySprClothing_3": LocationData(display_name="Wellsprings Clothing Vendor (Stylishly) 3", regions=("Heywood",), category=LocationCategory.VENDOR, vendor_subtype="clothing"),
     "VendorCheck_PacCviClothing_1": LocationData(display_name="Coastview Clothing Vendor 1", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
     "VendorCheck_PacCviClothing_2": LocationData(display_name="Coastview Clothing Vendor 2", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
-    "VendorCheck_PacCviClothing_3": LocationData(display_name="Coastview Clothing Vendor 3", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="clothing"),
+    "VendorCheck_PacCviClothing_3": LocationData(display_name="Coastview Clothing Vendor 3", regions=("Pacifica",), category=LocationCategory.VENDOR, vendor_subtype="clothing"),
     "VendorCheck_PacWwdClothing_1": LocationData(display_name="West Wind Estate Clothing Vendor 1", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
     "VendorCheck_PacWwdClothing_2": LocationData(display_name="West Wind Estate Clothing Vendor 2", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
-    "VendorCheck_PacWwdClothing_3": LocationData(display_name="West Wind Estate Clothing Vendor 3", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="clothing"),
+    "VendorCheck_PacWwdClothing_3": LocationData(display_name="West Wind Estate Clothing Vendor 3", regions=("Pacifica",), category=LocationCategory.VENDOR, vendor_subtype="clothing"),
     "VendorCheck_StdRcrClothing_1": LocationData(display_name="Rancho Coronado Clothing Vendor (Stylishly) 1", regions=("Santo Domingo",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
     "VendorCheck_StdRcrClothing_2": LocationData(display_name="Rancho Coronado Clothing Vendor (Stylishly) 2", regions=("Santo Domingo",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
-    "VendorCheck_StdRcrClothing_3": LocationData(display_name="Rancho Coronado Clothing Vendor (Stylishly) 3", regions=("Santo Domingo",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="clothing"),
+    "VendorCheck_StdRcrClothing_3": LocationData(display_name="Rancho Coronado Clothing Vendor (Stylishly) 3", regions=("Santo Domingo",), category=LocationCategory.VENDOR, vendor_subtype="clothing"),
     "VendorCheck_WatKabClothing_1": LocationData(display_name="Kabuki Clothing Vendor 1", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
     "VendorCheck_WatKabClothing_2": LocationData(display_name="Kabuki Clothing Vendor 2", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
     "VendorCheck_WatKabClothing_3": LocationData(display_name="Kabuki Clothing Vendor 3", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
@@ -734,30 +753,30 @@ location_table: Dict[str, LocationData] = {
     "VendorCheck_WatNidClothing_3": LocationData(display_name="Northside Clothing Vendor (Ded Zed) 3", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
     "VendorCheck_WbrHilClothing_1": LocationData(display_name="Charter Hill Clothing Vendor (Avante) 1", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
     "VendorCheck_WbrHilClothing_2": LocationData(display_name="Charter Hill Clothing Vendor (Avante) 2", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
-    "VendorCheck_WbrHilClothing_3": LocationData(display_name="Charter Hill Clothing Vendor (Avante) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="clothing"),
+    "VendorCheck_WbrHilClothing_3": LocationData(display_name="Charter Hill Clothing Vendor (Avante) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, vendor_subtype="clothing"),
     "VendorCheck_WbrJpnClothing01_1": LocationData(display_name="Japantown Clothing Vendor (Saeko's) 1", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
     "VendorCheck_WbrJpnClothing01_2": LocationData(display_name="Japantown Clothing Vendor (Saeko's) 2", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
-    "VendorCheck_WbrJpnClothing01_3": LocationData(display_name="Japantown Clothing Vendor (Saeko's) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="clothing"),
+    "VendorCheck_WbrJpnClothing01_3": LocationData(display_name="Japantown Clothing Vendor (Saeko's) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, vendor_subtype="clothing"),
     "VendorCheck_WbrJpnClothing02_1": LocationData(display_name="Japantown Clothing Vendor (Karim Noel) 1", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
     "VendorCheck_WbrJpnClothing02_2": LocationData(display_name="Japantown Clothing Vendor (Karim Noel) 2", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
-    "VendorCheck_WbrJpnClothing02_3": LocationData(display_name="Japantown Clothing Vendor (Karim Noel) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="clothing"),
+    "VendorCheck_WbrJpnClothing02_3": LocationData(display_name="Japantown Clothing Vendor (Karim Noel) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, vendor_subtype="clothing"),
     "VendorCheck_BlsInaSe1Clothing_1": LocationData(display_name="Jackson Plains Clothing Vendor 1", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
     "VendorCheck_BlsInaSe1Clothing_2": LocationData(display_name="Jackson Plains Clothing Vendor 2", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
-    "VendorCheck_BlsInaSe1Clothing_3": LocationData(display_name="Jackson Plains Clothing Vendor 3", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="clothing"),
+    "VendorCheck_BlsInaSe1Clothing_3": LocationData(display_name="Jackson Plains Clothing Vendor 3", regions=("Badlands",), category=LocationCategory.VENDOR, vendor_subtype="clothing"),
     "VendorCheck_CzConClothing_1": LocationData(display_name="Dogtown Clothing Vendor 1", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
     "VendorCheck_CzConClothing_2": LocationData(display_name="Dogtown Clothing Vendor 2", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="clothing"),
-    "VendorCheck_CzConClothing_3": LocationData(display_name="Dogtown Clothing Vendor 3", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, progress_type=LocationProgressType.PRIORITY, vendor_subtype="clothing"),
+    "VendorCheck_CzConClothing_3": LocationData(display_name="Dogtown Clothing Vendor 3", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, vendor_subtype="clothing"),
 
     # --- Melee Vendors (vendor_subtype="melee") ---
     "VendorCheck_PacCviMelee_1": LocationData(display_name="Coastview Melee Vendor (Animals) 1", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="melee"),
     "VendorCheck_PacCviMelee_2": LocationData(display_name="Coastview Melee Vendor (Animals) 2", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="melee"),
-    "VendorCheck_PacCviMelee_3": LocationData(display_name="Coastview Melee Vendor (Animals) 3", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="melee"),
+    "VendorCheck_PacCviMelee_3": LocationData(display_name="Coastview Melee Vendor (Animals) 3", regions=("Pacifica",), category=LocationCategory.VENDOR, vendor_subtype="melee"),
     "VendorCheck_PacWwdMelee_1": LocationData(display_name="West Wind Estate Melee Vendor 1", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="melee"),
     "VendorCheck_PacWwdMelee_2": LocationData(display_name="West Wind Estate Melee Vendor 2", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="melee"),
-    "VendorCheck_PacWwdMelee_3": LocationData(display_name="West Wind Estate Melee Vendor 3", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="melee"),
+    "VendorCheck_PacWwdMelee_3": LocationData(display_name="West Wind Estate Melee Vendor 3", regions=("Pacifica",), category=LocationCategory.VENDOR, vendor_subtype="melee"),
     "VendorCheck_StdArrMelee_1": LocationData(display_name="Arroyo Melee Vendor 1", regions=("Santo Domingo",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="melee"),
     "VendorCheck_StdArrMelee_2": LocationData(display_name="Arroyo Melee Vendor 2", regions=("Santo Domingo",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="melee"),
-    "VendorCheck_StdArrMelee_3": LocationData(display_name="Arroyo Melee Vendor 3", regions=("Santo Domingo",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="melee"),
+    "VendorCheck_StdArrMelee_3": LocationData(display_name="Arroyo Melee Vendor 3", regions=("Santo Domingo",), category=LocationCategory.VENDOR, vendor_subtype="melee"),
     "VendorCheck_WatLchMelee01_1": LocationData(display_name="Little China Melee Vendor (Coach Fred) 1", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="melee"),
     "VendorCheck_WatLchMelee01_2": LocationData(display_name="Little China Melee Vendor (Coach Fred) 2", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="melee"),
     "VendorCheck_WatLchMelee01_3": LocationData(display_name="Little China Melee Vendor (Coach Fred) 3", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="melee"),
@@ -770,18 +789,18 @@ location_table: Dict[str, LocationData] = {
     "VendorCheck_WatLchMelee02_3": LocationData(display_name="Little China Melee Vendor (2) 3", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="melee", retired=True),
     "VendorCheck_WbrJpnMelee_1": LocationData(display_name="Japantown Melee Vendor (Spector Cheng) 1", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="melee"),
     "VendorCheck_WbrJpnMelee_2": LocationData(display_name="Japantown Melee Vendor (Spector Cheng) 2", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="melee"),
-    "VendorCheck_WbrJpnMelee_3": LocationData(display_name="Japantown Melee Vendor (Spector Cheng) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="melee"),
+    "VendorCheck_WbrJpnMelee_3": LocationData(display_name="Japantown Melee Vendor (Spector Cheng) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, vendor_subtype="melee"),
     "VendorCheck_BlsInaSe5Melee_1": LocationData(display_name="Rocky Ridge Melee Vendor 1", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="melee"),
-    "VendorCheck_BlsInaSe5Melee_2": LocationData(display_name="Rocky Ridge Melee Vendor 2", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.DEFAULT, vendor_subtype="melee"),
-    "VendorCheck_BlsInaSe5Melee_3": LocationData(display_name="Rocky Ridge Melee Vendor 3", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="melee"),
+    "VendorCheck_BlsInaSe5Melee_2": LocationData(display_name="Rocky Ridge Melee Vendor 2", regions=("Badlands",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="melee"),
+    "VendorCheck_BlsInaSe5Melee_3": LocationData(display_name="Rocky Ridge Melee Vendor 3", regions=("Badlands",), category=LocationCategory.VENDOR, vendor_subtype="melee"),
 
     # --- Netrunners (vendor_subtype="netrunner") ---
     "VendorCheck_HeyReyNetrunner_1": LocationData(display_name="Vista del Rey Netrunner 1", regions=("Heywood",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="netrunner"),
     "VendorCheck_HeyReyNetrunner_2": LocationData(display_name="Vista del Rey Netrunner 2", regions=("Heywood",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="netrunner"),
-    "VendorCheck_HeyReyNetrunner_3": LocationData(display_name="Vista del Rey Netrunner 3", regions=("Heywood",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="netrunner"),
+    "VendorCheck_HeyReyNetrunner_3": LocationData(display_name="Vista del Rey Netrunner 3", regions=("Heywood",), category=LocationCategory.VENDOR, vendor_subtype="netrunner"),
     "VendorCheck_PacCviNetrunner_1": LocationData(display_name="Coastview Netrunner (tech store) 1", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="netrunner"),
     "VendorCheck_PacCviNetrunner_2": LocationData(display_name="Coastview Netrunner (tech store) 2", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="netrunner"),
-    "VendorCheck_PacCviNetrunner_3": LocationData(display_name="Coastview Netrunner (tech store) 3", regions=("Pacifica",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="netrunner"),
+    "VendorCheck_PacCviNetrunner_3": LocationData(display_name="Coastview Netrunner (tech store) 3", regions=("Pacifica",), category=LocationCategory.VENDOR, vendor_subtype="netrunner"),
     "VendorCheck_WatLchNetrunner_1": LocationData(display_name="Little China Netrunner (Nix) 1", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="netrunner"),
     "VendorCheck_WatLchNetrunner_2": LocationData(display_name="Little China Netrunner (Nix) 2", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="netrunner"),
     "VendorCheck_WatLchNetrunner_3": LocationData(display_name="Little China Netrunner (Nix) 3", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="netrunner"),
@@ -790,13 +809,13 @@ location_table: Dict[str, LocationData] = {
     "VendorCheck_WatKabNetrunner_3": LocationData(display_name="Kabuki Netrunner (Yoko Tsuru) 3", regions=("Watson",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="netrunner"),
     "VendorCheck_WbrJpnNetrunner01_1": LocationData(display_name="Japantown Netrunner (Chang-Hoon Nam) 1", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="netrunner"),
     "VendorCheck_WbrJpnNetrunner01_2": LocationData(display_name="Japantown Netrunner (Chang-Hoon Nam) 2", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="netrunner"),
-    "VendorCheck_WbrJpnNetrunner01_3": LocationData(display_name="Japantown Netrunner (Chang-Hoon Nam) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="netrunner"),
+    "VendorCheck_WbrJpnNetrunner01_3": LocationData(display_name="Japantown Netrunner (Chang-Hoon Nam) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, vendor_subtype="netrunner"),
     "VendorCheck_WbrJpnNetrunner02_1": LocationData(display_name="Japantown Netrunner (2) 1", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="netrunner"),
     "VendorCheck_WbrJpnNetrunner02_2": LocationData(display_name="Japantown Netrunner (2) 2", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="netrunner"),
-    "VendorCheck_WbrJpnNetrunner02_3": LocationData(display_name="Japantown Netrunner (2) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, progress_type=LocationProgressType.PRIORITY, vendor_subtype="netrunner"),
+    "VendorCheck_WbrJpnNetrunner02_3": LocationData(display_name="Japantown Netrunner (2) 3", regions=("Westbrook",), category=LocationCategory.VENDOR, vendor_subtype="netrunner"),
     "VendorCheck_CzConNetrunner_1": LocationData(display_name="Dogtown Netrunner (Sammy Taylor) 1", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="netrunner"),
     "VendorCheck_CzConNetrunner_2": LocationData(display_name="Dogtown Netrunner (Sammy Taylor) 2", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, progress_type=LocationProgressType.EXCLUDED, vendor_subtype="netrunner"),
-    "VendorCheck_CzConNetrunner_3": LocationData(display_name="Dogtown Netrunner (Sammy Taylor) 3", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, progress_type=LocationProgressType.PRIORITY, vendor_subtype="netrunner"),
+    "VendorCheck_CzConNetrunner_3": LocationData(display_name="Dogtown Netrunner (Sammy Taylor) 3", regions=("Dogtown",), category=LocationCategory.VENDOR, dlc_only=True, vendor_subtype="netrunner"),
 }
 
 
@@ -815,6 +834,16 @@ JACKSON_PLAINS_RIPPERDOC_STALL_2_KEYS = (
     "VendorCheck_BlsInaSe1Ripperdoc02_1",
     "VendorCheck_BlsInaSe1Ripperdoc02_2",
     "VendorCheck_BlsInaSe1Ripperdoc02_3",
+)
+JACKSON_PLAINS_GUNSMITH_STALL_1_KEYS = (
+    "VendorCheck_BlsInaSe1Gunsmith01a_1",
+    "VendorCheck_BlsInaSe1Gunsmith01a_2",
+    "VendorCheck_BlsInaSe1Gunsmith01a_3",
+)
+JACKSON_PLAINS_GUNSMITH_STALL_2_KEYS = (
+    "VendorCheck_BlsInaSe1Gunsmith02_1",
+    "VendorCheck_BlsInaSe1Gunsmith02_2",
+    "VendorCheck_BlsInaSe1Gunsmith02_3",
 )
 
 
@@ -930,7 +959,7 @@ location_id_to_name: Dict[int, str] = {
 # Example: {1000: "Prologue - StreetKid Intro", ...}
 # Use this to show human-readable names when you only have the code
 location_id_to_display_name: Dict[int, str] = {
-    data.code: data.display_name
+    BASE_ID + data.code: data.display_name
     for name, data in location_table.items()
     if _is_published_location(data)  # Exclude events and retired rows
 }
@@ -978,6 +1007,7 @@ def _build_location_name_groups() -> Dict[str, List[str]]:
     epilogues = []
     dlc_main = []
     dlc_side = []
+    tarot = []
     vendor = []
     misc = []
 
@@ -988,7 +1018,7 @@ def _build_location_name_groups() -> Dict[str, List[str]]:
         # Group by category
         if loc_data.category == LocationCategory.MAIN_QUEST:
             main_quests.append(loc_data.display_name)
-        elif loc_data.category == LocationCategory.SIDE_QUEST:
+        elif loc_data.category in (LocationCategory.SIDE_QUEST, LocationCategory.ENDING_SIDE_QUEST):
             side_quests.append(loc_data.display_name)
         elif loc_data.category == LocationCategory.GIG:
             gigs.append(loc_data.display_name)
@@ -1006,6 +1036,8 @@ def _build_location_name_groups() -> Dict[str, List[str]]:
             dlc_main.append(loc_data.display_name)
         elif loc_data.category == LocationCategory.DLC_SIDE:
             dlc_side.append(loc_data.display_name)
+        elif loc_data.category == LocationCategory.TAROT:
+            tarot.append(loc_data.display_name)
         elif loc_data.category == LocationCategory.VENDOR:
             vendor.append(loc_data.display_name)
         elif loc_data.category == LocationCategory.MISC:
@@ -1032,6 +1064,8 @@ def _build_location_name_groups() -> Dict[str, List[str]]:
         groups["Phantom Liberty Main Quests"] = dlc_main
     if dlc_side:
         groups["Phantom Liberty Side Content"] = dlc_side
+    if tarot:
+        groups["Tarot"] = tarot
     if vendor:
         groups["Vendor Sanity"] = vendor
     if misc:
