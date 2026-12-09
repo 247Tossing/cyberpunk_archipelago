@@ -82,7 +82,7 @@ def _generate_multiworld(
     options_per_player: Sequence[dict[str, Any]],
     seed: int = 1,
 ) -> MultiWorld:
-    """Run full Main.py-equivalent generation through finalize_multiworld."""
+    """Run full Main.py-equivalent generation through post-fill and finalization."""
     players = len(world_types)
     multiworld = MultiWorld(players)
     multiworld.game = {player: world_type.game for player, world_type in enumerate(world_types, 1)}
@@ -144,10 +144,11 @@ def _generate_multiworld(
     call_all(multiworld, "generate_basic")
     call_all(multiworld, "pre_fill")
     distribute_items_restrictive(multiworld, "swap")
+    call_all(multiworld, "post_fill")
     if multiworld.players > 1:
         balance_multiworld_progression(multiworld)
-    call_all(multiworld, "post_fill")
-    call_all(multiworld, "finalize_multiworld")
+    if hasattr(World, "finalize_multiworld"):
+        call_all(multiworld, "finalize_multiworld")
     return multiworld
 
 
