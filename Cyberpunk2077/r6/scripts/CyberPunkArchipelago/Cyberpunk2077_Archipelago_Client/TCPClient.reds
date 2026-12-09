@@ -20,6 +20,87 @@ public class TCPClient extends ScriptableService {
     private let ticksSincePendingSet: Int32 = 0;
     private let emptyPollStreakWhilePending: Int32 = 0;
 
+    private let lastSlotDataRevision: Int32 = -1;
+    private let lastItemClearSequence: Int32 = -1;
+    private let wasAuthenticatedWithGameSystem: Bool = false;
+    private let deathLinkFlagTicks: Int32 = 0;
+
+    private static func IsWhitespaceChar(ch: String) -> Bool {
+        return StrCmp(ch, " ") == 0
+            || StrCmp(ch, "\t") == 0
+            || StrCmp(ch, "\n") == 0
+            || StrCmp(ch, "\r") == 0;
+    }
+
+    private static func TrimWhitespace(value: String) -> String {
+        let trimmed: String = value;
+        while StrLen(trimmed) > 0 && TCPClient.IsWhitespaceChar(StrLeft(trimmed, 1)) {
+            trimmed = StrRight(trimmed, StrLen(trimmed) - 1);
+        }
+        while StrLen(trimmed) > 0 && TCPClient.IsWhitespaceChar(StrRight(trimmed, 1)) {
+            trimmed = StrLeft(trimmed, StrLen(trimmed) - 1);
+        }
+        return trimmed;
+    }
+
+    private static func BuildServerAddress(ip: String, port: Int32) -> String {
+        let cleanIp: String = TCPClient.TrimWhitespace(ip);
+        let lowerIp: String = StrLower(cleanIp);
+        let hasScheme: Bool = false;
+        let hostPart: String = cleanIp;
+
+        if StrBeginsWith(lowerIp, "wss://") {
+            hasScheme = true;
+            hostPart = StrRight(cleanIp, StrLen(cleanIp) - 6);
+        } else if StrBeginsWith(lowerIp, "ws://") {
+            hasScheme = true;
+            hostPart = StrRight(cleanIp, StrLen(cleanIp) - 5);
+        }
+
+        let authority: String = hostPart;
+        let hasPath: Bool = StrContains(hostPart, "/");
+        if hasPath {
+            authority = StrBeforeFirst(hostPart, "/");
+        }
+
+        if StrBeginsWith(authority, "[") {
+            if StrContains(authority, "]:") || hasPath {
+                return cleanIp;
+            }
+            return s"\(cleanIp):\(port)";
+        }
+
+        let firstColon: Int32 = StrFindFirst(authority, ":");
+        if firstColon >= 0 {
+            let lastColon: Int32 = StrFindLast(authority, ":");
+            if firstColon == lastColon || hasPath || hasScheme {
+                return cleanIp;
+            }
+            return s"[\(cleanIp)]:\(port)";
+        }
+
+        if hasPath {
+            return cleanIp;
+        }
+        return s"\(cleanIp):\(port)";
+    }
+
+    private func ResetLocalSessionState() -> Void {
+        this.initialized = false;
+        this.lastConnectionError = "";
+        this.ClearChatMessages();
+        this.lastSlotDataRevision = -1;
+        this.lastItemClearSequence = -1;
+        this.wasAuthenticatedWithGameSystem = false;
+        this.deathLinkFlagTicks = 0;
+        this.ticksSincePendingSet = 0;
+        this.emptyPollStreakWhilePending = 0;
+        let gameState: ref<APGameState> = GameInstance.GetScriptableServiceContainer().GetService(APConstants.GetAPGameStateName()) as APGameState;
+        if IsDefined(gameState) {
+            gameState.ResetSessionState();
+        }
+    }
+
     public func Configure(server: String, game: String, slot: String, pass: String) -> Void {
         this.serverAddress = server;
         this.gameName = game;
@@ -39,23 +120,31 @@ public class TCPClient extends ScriptableService {
         // on reconnect attempts (drops, refusals, or timeouts leave the native layer
         // initialized+started, which would otherwise make Initialize/Connect no-ops).
         AP_Disconnect();
-        this.initialized = false;
-        this.lastConnectionError = "";
-        this.ClearChatMessages();
+        this.ResetLocalSessionState();
 
-        if port < 0 || port > 65535 {
-            this.lastConnectionError = "Invalid port number. Must be between 0 and 65535.";
+        let cleanIp: String = TCPClient.TrimWhitespace(ip);
+        let cleanSlot: String = TCPClient.TrimWhitespace(slotName);
+
+        if StrLen(cleanIp) == 0 {
+            this.lastConnectionError = "Server host cannot be empty.";
             APLogger.LogInfo(s"TCPClient: ERROR - \(this.lastConnectionError)");
             return;
         }
 
-        if StrLen(slotName) == 0 {
+        if port < 1 || port > 65535 {
+            this.lastConnectionError = "Invalid port number. Must be between 1 and 65535.";
+            APLogger.LogInfo(s"TCPClient: ERROR - \(this.lastConnectionError)");
+            return;
+        }
+
+        if StrLen(cleanSlot) == 0 {
             this.lastConnectionError = "Slot name cannot be empty.";
             APLogger.LogInfo(s"TCPClient: ERROR - \(this.lastConnectionError)");
             return;
         }
 
-        this.Configure(s"\(ip):\(port)", this.gameName, slotName, password);
+        let serverTarget: String = TCPClient.BuildServerAddress(cleanIp, port);
+        this.Configure(serverTarget, this.gameName, cleanSlot, password);
         if !this.initialized {
             APLogger.LogInfo(s"TCPClient: ERROR - \(this.lastConnectionError)");
             return;
@@ -72,9 +161,7 @@ public class TCPClient extends ScriptableService {
 
     public func DisconnectFromCET() -> Void {
         AP_Disconnect();
-        this.initialized = false;
-        this.lastConnectionError = "";
-        this.ClearChatMessages();
+        this.ResetLocalSessionState();
     }
 
     public func IsConnected() -> Bool {
@@ -141,19 +228,19 @@ public class TCPClient extends ScriptableService {
             APLogger.LogInfo("DeathLink: SendDeathLink aborted — not connected to Archipelago");
             return;
         }
-        let said: Bool = AP_Say(message);
-        if said {
-            APLogger.LogInfo("DeathLink: announced death in chat");
-        } else {
-            APLogger.LogInfo("DeathLink: chat announce failed — not connected");
-        }
 
         APLogger.LogDebug(s"DeathLink: SendDeathLink calling native — cause=\"\(message)\", slot=\"\(this.slotName)\"");
         let sent: Bool = AP_SendDeathLink(message);
         if sent {
             APLogger.LogInfo(s"DeathLink: AP_SendDeathLink returned true (cause=\"\(message)\")");
+            let said: Bool = AP_Say(message);
+            if said {
+                APLogger.LogInfo("DeathLink: announced death in chat");
+            } else {
+                APLogger.LogInfo("DeathLink: chat announce failed");
+            }
         } else {
-            APLogger.LogInfo("DeathLink: AP_SendDeathLink returned false — native bridge not ready");
+            APLogger.LogInfo("DeathLink: AP_SendDeathLink returned false — not sent (disabled, not ready, or absorbed by amnesty)");
         }
     }
 
@@ -256,16 +343,45 @@ public class TCPClient extends ScriptableService {
             }
         }
 
-        // Fetched once up front and reused for both the slot-config mirroring below and the
-        // item-resync-pending settle tracking at the end of this function.
-        let systems: ref<ScriptableSystemsContainer> = GetGameInstance().GetScriptableSystemsContainer();
-        let gameState: ref<APGameState> = GameInstance.GetScriptableServiceContainer().GetService(n"Archipelago.APGameState") as APGameState;
+        // Fetched once up front and reused across slot-config mirroring, checked-location polling,
+        // item draining, and item-resync-pending settle tracking.
+        let game: GameInstance = GetGameInstance();
+        let systems: ref<ScriptableSystemsContainer> = game.GetScriptableSystemsContainer();
+        let gameState: ref<APGameState> = GameInstance.GetScriptableServiceContainer().GetService(APConstants.GetAPGameStateName()) as APGameState;
+        let questSystem: ref<QuestsSystem> = GameInstance.GetQuestsSystem(game) as QuestsSystem;
 
-        // Apply slot config received from the server (e.g. district restriction).
-        // The native bridge captures these from the Connected packet's slot_data;
-        // mirror them into APGameState so enforcement can read them.
-        if this.IsConnected() {
-            if IsDefined(gameState) {
+        let gameSystem: ref<APGameSystem>;
+        if IsDefined(systems) {
+            gameSystem = systems.Get(n"Archipelago.APGameSystem") as APGameSystem;
+        }
+        let gameSystemAvailable: Bool = IsDefined(gameSystem);
+        // Bool has no != overload in RedScript - use an XOR-style comparison.
+        let gameSystemAvailabilityChanged: Bool = (gameSystemAvailable && !this.lastGameSystemAvailableLogged) || (!gameSystemAvailable && this.lastGameSystemAvailableLogged);
+        if !this.hasLoggedGameSystemAvailability || gameSystemAvailabilityChanged {
+            APLogger.LogDebug(s"TCPClient.Pump: APGameSystem availability changed -> \(gameSystemAvailable)");
+            if !gameSystemAvailable {
+                APLogger.LogDebug("TCPClient.Pump: item queue will not be polled/drained until a save is loaded");
+            } else if this.IsConnected() {
+                // The system can become available without a fresh spawn callback (e.g. it attaches
+                // right as Pump runs). Defer enforcement here too, same as OnPlayerSpawned.
+                APLogger.LogDebug("TCPClient.Pump: APGameSystem became available while connected - deferring district enforcement until item queue settles");
+                this.ArmItemResyncPending();
+            }
+            this.lastGameSystemAvailableLogged = gameSystemAvailable;
+            this.hasLoggedGameSystemAvailability = true;
+        }
+
+        // Apply item-clear resets and slot config received from the server (only when revised).
+        if this.IsConnected() && IsDefined(gameState) {
+            let clearSeq: Int32 = AP_GetItemClearSequence();
+            if clearSeq != this.lastItemClearSequence {
+                gameState.ClearItems();
+                this.ArmItemResyncPending();
+                this.lastItemClearSequence = clearSeq;
+            }
+
+            let slotRev: Int32 = AP_GetSlotDataRevision();
+            if slotRev != this.lastSlotDataRevision {
                 let changed: Bool = gameState.SetDistrictRestrictionConfig(
                     AP_GetRestrictByMajorDistrict(),
                     AP_GetRestrictBySubDistrict(),
@@ -278,12 +394,8 @@ public class TCPClient extends ScriptableService {
                         s"District restriction config received: major=\(gameState.restrictByMajorDistrict), sub=\(gameState.restrictBySubDistrict), gated=\(gatedSummary), auto_open=\(autoOpenSummary)"
                     );
 
-                    let districtGameSystem: ref<APGameSystem>;
-                    if IsDefined(systems) {
-                        districtGameSystem = systems.Get(n"Archipelago.APGameSystem") as APGameSystem;
-                    }
-                    if IsDefined(districtGameSystem) {
-                        districtGameSystem.ApplyDistrictRestrictionConfig();
+                    if IsDefined(gameSystem) {
+                        gameSystem.ApplyDistrictRestrictionConfig();
                     }
                 }
 
@@ -311,6 +423,9 @@ public class TCPClient extends ScriptableService {
                     APLogger.LogInfo(
                         s"Vendor sanity data received: enabled=\(gameState.vendorSanityEnabled), slots=\(ToString(ArraySize(gameState.vendorSanityItems)))"
                     );
+                    if gameState.vendorSanityEnabled && IsDefined(gameSystem) {
+                        APGameSystem.ReleaseJacksonPlainsRipperdocStall1Checks(game);
+                    }
                 }
 
                 let nativeDeathLinkEnabled: Bool = AP_GetDeathLinkEnabled();
@@ -318,55 +433,106 @@ public class TCPClient extends ScriptableService {
                 if deathLinkChanged {
                     APLogger.LogInfo(s"DeathLink: config synced from slot_data — enabled=\(gameState.enableDeathLink)");
                 }
+
+                let goalChanged: Bool = gameState.SetCompletionGoalConfig(
+                    AP_GetCompletionGoal(),
+                    AP_GetIncludePhantomLibertyDlc()
+                );
+                if goalChanged {
+                    APLogger.LogInfo(
+                        s"Completion goal config received: goal=\(gameState.completionGoal), include_dlc=\(gameState.includePhantomLibertyDlc)"
+                    );
+                }
+
+                this.lastSlotDataRevision = slotRev;
             }
         }
 
-        // Poll item queue from APCpp.
-        // Item ID -> in-game mapping is handled in RedScript via APNativeMappings.ResolveItemId.
-        //
-        // Only poll while APGameSystem is available (i.e. a save is loaded). Polling from the main
-        // menu or before the world is ready would pop the item off the native queue with nowhere to
-        // apply it, permanently losing it even though the server considers it delivered. Leaving it
-        // queued here means it's applied as soon as a save is loaded and Pump runs again.
-        //
-        // `systems` itself may be null (e.g. before the world is fully initialized) - guard the
-        // lookup so a transient null container can't abort the rest of Pump (connection handling
-        // above has already run by this point regardless).
-        let gameSystem: ref<APGameSystem>;
-        if IsDefined(systems) {
-            gameSystem = systems.Get(n"Archipelago.APGameSystem") as APGameSystem;
-        }
-        let gameSystemAvailable: Bool = IsDefined(gameSystem);
-        // Bool has no != overload in RedScript - use an XOR-style comparison.
-        let gameSystemAvailabilityChanged: Bool = (gameSystemAvailable && !this.lastGameSystemAvailableLogged) || (!gameSystemAvailable && this.lastGameSystemAvailableLogged);
-        if !this.hasLoggedGameSystemAvailability || gameSystemAvailabilityChanged {
-            APLogger.LogDebug(s"TCPClient.Pump: APGameSystem availability changed -> \(gameSystemAvailable)");
-            if !gameSystemAvailable {
-                APLogger.LogDebug("TCPClient.Pump: item queue will not be polled/drained until a save is loaded");
-            } else if this.IsConnected() {
-                // The system can become available without a fresh spawn callback (e.g. it attaches
-                // right as Pump runs). Defer enforcement here too, same as OnPlayerSpawned.
-                APLogger.LogDebug("TCPClient.Pump: APGameSystem became available while connected - deferring district enforcement until item queue settles");
+        if !this.IsConnected() || !IsDefined(gameSystem) {
+            this.wasAuthenticatedWithGameSystem = false;
+        } else {
+            // Reconcile seed/slot identity before draining items so switching seeds or slots
+            // resets ap_network_item_index cleanly without discarding v0.7.5 saves.
+            let inventoryHandler: ref<APInventoryHandler>;
+            if IsDefined(systems) {
+                inventoryHandler = systems.Get(n"Archipelago.APInventoryHandler") as APInventoryHandler;
+            }
+            if IsDefined(inventoryHandler) {
+                let sessionHash: Int32 = AP_GetSessionIdentityHash();
+                let savedHash: Int32 = inventoryHandler.GetSessionIdentityHash();
+                if sessionHash > 0 && savedHash != sessionHash {
+                    if savedHash != 0 {
+                        APLogger.LogInfo(
+                            s"TCPClient: AP seed/slot identity changed (\(savedHash) -> \(sessionHash)); resetting ap_network_item_index"
+                        );
+                        inventoryHandler.SetLastNetworkItemIndex(0);
+                    }
+                    inventoryHandler.SetSessionIdentityHash(sessionHash);
+                }
+            }
+
+            // On first authenticated tick with an active save, sync offline/prologue/camp/tarot
+            // checks and evaluate goal completion in case checks finished while disconnected.
+            if !this.wasAuthenticatedWithGameSystem && IsDefined(questSystem) {
+                this.wasAuthenticatedWithGameSystem = true;
                 this.ArmItemResyncPending();
+                gameSystem.SyncTarotFactsFromCounter();
+                APNGPlusBridge.TryReleasePrologueChecksOnSpawn(game);
+                APGameSystem.ReleaseJacksonPlainsRipperdocStall1Checks(game);
+                gameSystem.SendSyncChecks();
+                APQuestLocationLookup.TrySendGoalCompletion(questSystem, this);
             }
-            this.lastGameSystemAvailableLogged = gameSystemAvailable;
-            this.hasLoggedGameSystemAvailability = true;
+
+            // Drain server-checked locations (e.g. from Connected/RoomUpdate/!collect) into FactsDB.
+            if IsDefined(questSystem) {
+                let checkedPolled: Int32 = 0;
+                let anyCheckedResolved: Bool = false;
+                while checkedPolled < 256 {
+                    let checkedWireId: Int64 = AP_PollCheckedLocation();
+                    if checkedWireId < 0l {
+                        break;
+                    }
+                    checkedPolled += 1;
+                    let resolvedLocId: String = APArchipelagoIdMappings.ResolveLocationIdFromAddress(checkedWireId);
+                    if StrLen(resolvedLocId) > 0 {
+                        let factName: CName = StringToName(s"ap_\(resolvedLocId)");
+                        if questSystem.GetFact(factName) < 1 {
+                            questSystem.SetFact(factName, 1);
+                        }
+                        anyCheckedResolved = true;
+                    }
+                }
+                if anyCheckedResolved {
+                    APQuestLocationLookup.TrySendGoalCompletion(questSystem, this);
+                }
+            }
         }
 
+        // Poll item queue from APCpp in bounded batches only when authenticated and the player's
+        // inventory/quest systems are ready, so items are never popped into a half-loaded world.
         let itemAppliedThisTick: Bool = false;
-        if IsDefined(gameSystem) {
-            let nextItemId: Int64 = AP_PollItemQueue();
-            if nextItemId >= 0l {
+        if this.IsConnected() && IsDefined(gameSystem) && gameSystem.IsPlayerReadyForInventory() {
+            let inventoryHandler: ref<APInventoryHandler>;
+            if IsDefined(systems) {
+                inventoryHandler = systems.Get(n"Archipelago.APInventoryHandler") as APInventoryHandler;
+            }
+            let processedThisTick: Int32 = 0;
+            while processedThisTick < 64 {
+                if !gameSystem.IsPlayerReadyForInventory() {
+                    break;
+                }
+                let nextItemId: Int64 = AP_PollItemQueue();
+                if nextItemId < 0l {
+                    break;
+                }
+                processedThisTick += 1;
+
                 let itemId: String = APNativeMappings.ResolveItemId(nextItemId);
                 if StrLen(itemId) > 0 {
                     itemAppliedThisTick = true;
                     let networkIndex: Int32 = AP_GetPolledItemNetworkIndex();
                     let shouldNotify: Bool = AP_GetPolledItemShouldNotify();
                     let shouldGrant: Bool = true;
-                    let inventoryHandler: ref<APInventoryHandler>;
-                    if IsDefined(systems) {
-                        inventoryHandler = systems.Get(n"Archipelago.APInventoryHandler") as APInventoryHandler;
-                    }
 
                     // If this item's network index is older than the last one we already applied
                     // live, the server is resending something we've already processed (typically on
@@ -384,22 +550,26 @@ public class TCPClient extends ScriptableService {
                     }
 
                     if shouldGrant {
-                        gameSystem.HandleItemReceived(itemId);
-                        if networkIndex >= 0 && IsDefined(inventoryHandler) {
-                            inventoryHandler.SetLastNetworkItemIndex(networkIndex + 1);
-                        }
+                        if gameSystem.HandleItemReceived(itemId) {
+                            if networkIndex >= 0 && IsDefined(inventoryHandler) {
+                                inventoryHandler.SetLastNetworkItemIndex(networkIndex + 1);
+                            }
 
-                        if shouldNotify {
-                            let senderName: String = AP_GetPolledItemNotifySender();
-                            if StrLen(senderName) == 0 {
-                                senderName = "Archipelago";
+                            if shouldNotify {
+                                let senderName: String = AP_GetPolledItemNotifySender();
+                                if StrLen(senderName) == 0 {
+                                    senderName = "Archipelago";
+                                }
+                                let itemDisplayName: String = AP_GetPolledItemNotifyDisplayName();
+                                if StrLen(itemDisplayName) == 0 {
+                                    itemDisplayName = itemId;
+                                }
+                                APLogger.LogDebug(s"TCPClient: Dispatching item notification - sender: \(senderName), item: \(itemDisplayName)");
+                                gameSystem.HandleItemReceivedNotification(senderName, itemDisplayName);
                             }
-                            let itemDisplayName: String = AP_GetPolledItemNotifyDisplayName();
-                            if StrLen(itemDisplayName) == 0 {
-                                itemDisplayName = itemId;
-                            }
-                            APLogger.LogDebug(s"TCPClient: Dispatching item notification - sender: \(senderName), item: \(itemDisplayName)");
-                            gameSystem.HandleItemReceivedNotification(senderName, itemDisplayName);
+                        } else {
+                            APLogger.LogWarning(s"TCPClient: HandleItemReceived returned false for \(itemId) (networkIndex=\(networkIndex)); pausing queue drain");
+                            break;
                         }
                     } else {
                         APLogger.LogDebug(s"TCPClient: Skipped already-processed AP item at network index \(ToString(networkIndex))");
@@ -444,7 +614,7 @@ public class TCPClient extends ScriptableService {
             }
         }
 
-        if AP_IsDeathLinkPending() {
+        if this.IsConnected() && AP_IsDeathLinkPending() {
             APLogger.LogDebug("DeathLink: inbound pending — attempting HandleDeathLink");
             let gameSystemDL: ref<APGameSystem>;
             if IsDefined(systems) {
@@ -458,6 +628,25 @@ public class TCPClient extends ScriptableService {
             } else {
                 APLogger.LogDebug("DeathLink: inbound deferred — player or APGameState not ready");
             }
+        }
+
+        // Clear stale diedFromDeathLink if the player survived ForceKill (e.g. Second Heart / cutscene).
+        if IsDefined(gameState) && gameState.diedFromDeathLink {
+            this.deathLinkFlagTicks += 1;
+            if this.deathLinkFlagTicks >= 200 {
+                let playerSystem: ref<PlayerSystem> = GameInstance.GetPlayerSystem(game);
+                let player: ref<PlayerPuppet>;
+                if IsDefined(playerSystem) {
+                    player = playerSystem.GetLocalPlayerMainGameObject() as PlayerPuppet;
+                }
+                if IsDefined(player) && !player.IsDead() {
+                    APLogger.LogInfo("DeathLink: clearing stale diedFromDeathLink flag while player is alive");
+                    gameState.HandlePlayerRespawn();
+                    this.deathLinkFlagTicks = 0;
+                }
+            }
+        } else {
+            this.deathLinkFlagTicks = 0;
         }
     }
 }

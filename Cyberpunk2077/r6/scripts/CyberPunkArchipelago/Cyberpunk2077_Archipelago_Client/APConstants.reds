@@ -170,17 +170,24 @@ public class APConstants {
     // grant, so reconnects can distinguish "new item" from "already-applied item being resent" and
     // avoid re-triggering one-shot effects (e.g. traps) or duplicate grants.
     public static func GetNetworkItemIndexFact() -> String { return "ap_network_item_index"; }
+    // Persists a 31-bit session identity hash (seed + team + slot) so switching seeds/slots resets
+    // ap_network_item_index cleanly without losing progress when migrating saves from v0.7.5.
+    public static func GetSessionIdentityFact() -> String { return "ap_session_identity_hash"; }
 
-    // ===== JACKSON PLAINS RIPPERDOC (ALDECALDOS CAMP MOVE) =====
+    // ===== JACKSON PLAINS VENDORS (ALDECALDOS CAMP MOVE) =====
     // The Aldecaldos camp relocates within Jackson Plains once Panam's side-quest chain
-    // finishes at this capstone quest. Stall 1 is the pre-move camp ripperdoc and becomes
-    // permanently unreachable once the camp moves; see APGameSystem.ReleaseJacksonPlainsRipperdocStall1Checks.
+    // finishes at this capstone quest. Stall 1 (pre-move camp ripperdoc and Marty Jenklow
+    // gunsmith) becomes permanently unreachable once the camp moves; see
+    // APGameSystem.ReleaseJacksonPlainsRipperdocStall1Checks.
     public static func GetQueenOfTheHighwayQuestId() -> String { return "sq027_02_raffen_shiv_attack"; }
     public static func GetJacksonPlainsRipperdocStall1LocationIds() -> array<String> {
         let locationIds: array<String>;
         ArrayPush(locationIds, "VendorCheck_BlsInaSe1Ripperdoc01_1");
         ArrayPush(locationIds, "VendorCheck_BlsInaSe1Ripperdoc01_2");
         ArrayPush(locationIds, "VendorCheck_BlsInaSe1Ripperdoc01_3");
+        ArrayPush(locationIds, "VendorCheck_BlsInaSe1Gunsmith01a_1");
+        ArrayPush(locationIds, "VendorCheck_BlsInaSe1Gunsmith01a_2");
+        ArrayPush(locationIds, "VendorCheck_BlsInaSe1Gunsmith01a_3");
         return locationIds;
     }
 

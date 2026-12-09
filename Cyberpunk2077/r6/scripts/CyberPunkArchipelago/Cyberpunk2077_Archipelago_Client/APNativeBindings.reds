@@ -35,6 +35,12 @@ public static native func AP_GetWeaponRestrictSmg() -> Bool
 public static native func AP_GetVendorSanityEnabled() -> Bool
 public static native func AP_GetVendorSanityStockLine() -> String
 public static native func AP_GetDeathLinkEnabled() -> Bool
+public static native func AP_PollCheckedLocation() -> Int64
+public static native func AP_GetCompletionGoal() -> Int32
+public static native func AP_GetIncludePhantomLibertyDlc() -> Bool
+public static native func AP_GetSessionIdentityHash() -> Int32
+public static native func AP_GetItemClearSequence() -> Int32
+public static native func AP_GetSlotDataRevision() -> Int32
 
 // Thin wrappers around the generated APArchipelagoIdMappings class.
 // The actual id <-> string tables live in APArchipelagoIdMappings.reds, which is

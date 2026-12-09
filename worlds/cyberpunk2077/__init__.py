@@ -468,6 +468,8 @@ class Cyberpunk2077World(World):
             # Configuration options sent to RedScript client via slot_data
             "death_link": bool(self.options.death_link.value),
             "death_link_amnesty": int(self.options.death_link_amnesty.value),
+            "completion_goal": int(self.options.completion_goal.value),
+            "include_phantom_liberty_dlc": bool(has_effective_phantom_liberty_dlc(self.options)),
             # Weapon restriction settings
             # 0 = none (no restriction), 1 = cannotEquip (hard ban), 2 = requireMultiworldItem (pass-gated)
             "weapon_restriction_type": int(self.options.weapon_restriction_type.value),

@@ -35,7 +35,8 @@ public class APItemProgression extends ScriptableSystem {
             case 2: return "Items.OverheatLvl2Program";
             case 3: return "Items.OverheatLvl3Program";
             case 4: return "Items.OverheatLvl4Program";
-            default: return "Items.OverheatLvl4Program"; 
+            case 5: return "Items.OverheatLvl4PlusPlusProgram";
+            default: return "Items.OverheatLvl4PlusPlusProgram";
         }
     }
 
@@ -46,7 +47,7 @@ public class APItemProgression extends ScriptableSystem {
             case 3: return "Items.EMPOverloadLvl3Program";
             case 4: return "Items.EMPOverloadLvl4Program";
             case 5: return "Items.EMPOverloadLvl4PlusPlusProgram";
-            default: return "Items.EMPLvl4Program"; 
+            default: return "Items.EMPOverloadLvl4PlusPlusProgram";
         }
     }
 
@@ -57,7 +58,7 @@ public class APItemProgression extends ScriptableSystem {
             case 3: return "Items.BlindLvl3Program";
             case 4: return "Items.BlindLvl4Program";
             case 5: return "Items.BlindLvl4PlusPlusProgram";
-            default: return "Items.BlindLvl4Program";
+            default: return "Items.BlindLvl4PlusPlusProgram";
         }
     }
 

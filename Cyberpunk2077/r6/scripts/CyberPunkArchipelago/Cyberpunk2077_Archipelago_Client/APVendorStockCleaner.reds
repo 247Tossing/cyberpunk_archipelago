@@ -13,6 +13,11 @@ module Archipelago
 
 @addMethod(FullscreenVendorGameController)
 private func APCleanCheckedVendorItems() -> Void {
+    if !IsDefined(this.m_VendorDataManager) {
+        APLogger.LogDebug("Vendor UI: FullscreenVendorGameController.Init — m_VendorDataManager is null");
+        return;
+    }
+
     let vendorInstance: wref<GameObject> = this.m_VendorDataManager.GetVendorInstance();
     if !IsDefined(vendorInstance) {
         APLogger.LogDebug("Vendor UI: FullscreenVendorGameController.Init — GetVendorInstance() returned null");
@@ -59,6 +64,11 @@ private func APCleanCheckedVendorItems() -> Void {
                 shouldRemove = true;
             }
 
+            // Remove all vendor checks when disconnected so players cannot buy inactive items.
+            if !shouldRemove && !isConnected {
+                shouldRemove = true;
+            }
+
             // Remove if connected and slot_data says this check should not be visible.
             // This covers vendor_sanity disabled, disabled sub-categories, and checks
             // not assigned to any vendor in this seed.
@@ -87,6 +97,6 @@ private func APCleanCheckedVendorItems() -> Void {
 
 @wrapMethod(FullscreenVendorGameController)
 private final func Init() -> Void {
-    wrappedMethod();
     this.APCleanCheckedVendorItems();
+    wrappedMethod();
 }

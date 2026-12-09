@@ -88,4 +88,15 @@ public class APInventoryHandler extends ScriptableSystem {
         }
         this.UpdateItemFact(APConstants.GetNetworkItemIndexFact(), newIndex);
     }
+
+    public func GetSessionIdentityHash() -> Int32 {
+        return this.GetItemFactCount(APConstants.GetSessionIdentityFact());
+    }
+
+    public func SetSessionIdentityHash(hash: Int32) -> Void {
+        if hash < 0 {
+            hash = 0;
+        }
+        this.UpdateItemFact(APConstants.GetSessionIdentityFact(), hash);
+    }
 }

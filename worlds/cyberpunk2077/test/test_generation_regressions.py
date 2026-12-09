@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import os
 import random
+import re
 import unittest
 from argparse import Namespace
 from collections import deque
 from collections.abc import Callable, Sequence
+from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
@@ -21,6 +24,8 @@ from worlds.checksfinder import ChecksFinderWorld
 from worlds.generic.Rules import exclusion_rules, locality_rules
 
 from .. import Cyberpunk2077World
+from .. import items as items_mod
+from .. import locations as locations_mod
 from ..items import BASE_ID as ITEM_BASE_ID
 from ..items import FILLER_ITEM_NAMES, TRAP_ITEM_NAMES, ItemCategory, item_table
 from ..locations import (
@@ -47,6 +52,7 @@ from ..rules import (
     _set_victory_rule,
     get_active_location_prerequisites,
 )
+from ..tools import generate_redscript_ap_mappings
 
 ALL_OPTIONAL_CHECKS_OFF: dict[str, Any] = {
     "include_gigs": 0,
@@ -888,3 +894,176 @@ class TestMultiSizeMultiworldMatrix(unittest.TestCase):
                     ]
                     self.assertTrue(token_spheres)
                     self.assertFalse(all(sphere_idx == 1 for sphere_idx in token_spheres))
+
+
+_MAPPINGS_REDS_REL_PATH = Path(
+    "Cyberpunk2077/r6/scripts/CyberPunkArchipelago/"
+    "Cyberpunk2077_Archipelago_Client/APArchipelagoIdMappings.reds"
+)
+
+
+def _find_mappings_reds_path() -> Path | None:
+    candidates: list[Path] = []
+    mod_root = os.environ.get("CYBERPUNK_MOD_ROOT")
+    if mod_root:
+        candidates.append(Path(mod_root) / _MAPPINGS_REDS_REL_PATH)
+    github_workspace = os.environ.get("GITHUB_WORKSPACE")
+    if github_workspace:
+        candidates.append(Path(github_workspace) / _MAPPINGS_REDS_REL_PATH)
+    resolved = Path(__file__).resolve()
+    candidates.extend(parent / _MAPPINGS_REDS_REL_PATH for parent in resolved.parents)
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def _strip_generated_utc_line(reds_text: str) -> list[str]:
+    return [line for line in reds_text.splitlines() if not line.startswith("// Generated (UTC): ")]
+
+
+def _extract_reds_method_body(reds_text: str, signature: str) -> list[str]:
+    pattern = re.compile(
+        rf"^\s*{re.escape(signature)}\s*\{{(?P<body>.*?)^\s*\}}",
+        re.MULTILINE | re.DOTALL,
+    )
+    match = pattern.search(reds_text)
+    if match is None:
+        raise AssertionError(f"Could not find method {signature!r} in APArchipelagoIdMappings.reds")
+    return [line.strip() for line in match.group("body").splitlines() if line.strip()]
+
+
+def _extract_pushed_ids(method_body: Sequence[str]) -> list[str]:
+    pushed: list[str] = []
+    for line in method_body:
+        match = re.fullmatch(r'ArrayPush\(ids,\s*"([^"]+)"\);', line)
+        if match is not None:
+            pushed.append(match.group(1))
+    return pushed
+
+
+class TestSlotDataGoalAndDlcContract(unittest.TestCase):
+    def test_fill_slot_data_includes_completion_goal_and_effective_dlc(self) -> None:
+        cases: tuple[tuple[int, int, bool], ...] = (
+            (0, 0, False),
+            (0, 1, True),
+            (1, 0, False),
+            (1, 1, True),
+            (2, 0, True),
+            (2, 1, True),
+        )
+        for goal, dlc_option, expected_dlc in cases:
+            with self.subTest(completion_goal=goal, include_phantom_liberty_dlc=dlc_option):
+                multiworld = setup_multiworld(
+                    [Cyberpunk2077World],
+                    options=[{"completion_goal": goal, "include_phantom_liberty_dlc": dlc_option}],
+                    seed=1,
+                )
+                slot_data = multiworld.worlds[1].fill_slot_data()
+                self.assertIn("completion_goal", slot_data)
+                self.assertIn("include_phantom_liberty_dlc", slot_data)
+                self.assertIs(type(slot_data["completion_goal"]), int)
+                self.assertIs(type(slot_data["include_phantom_liberty_dlc"]), bool)
+                self.assertEqual(slot_data["completion_goal"], goal)
+                self.assertEqual(slot_data["include_phantom_liberty_dlc"], expected_dlc)
+
+
+class TestRedscriptMappingsContract(unittest.TestCase):
+    def _render_expected_mappings(self) -> tuple[dict[int, str], list[str], list[str], str]:
+        location_map = generate_redscript_ap_mappings.build_location_mapping(locations_mod)
+        item_map = generate_redscript_ap_mappings.build_item_mapping(items_mod)
+        reverse_location_map = generate_redscript_ap_mappings.build_reverse_location_mapping(locations_mod)
+        base_side_quests, dlc_side_quests = generate_redscript_ap_mappings.build_side_quest_location_lists(
+            locations_mod
+        )
+        rendered = generate_redscript_ap_mappings.render(
+            location_map,
+            item_map,
+            reverse_location_map,
+            base_side_quests,
+            dlc_side_quests,
+        )
+        return reverse_location_map, base_side_quests, dlc_side_quests, rendered
+
+    def test_reverse_location_and_side_quest_mappings_contract(self) -> None:
+        reverse_location_map, base_side_quests, dlc_side_quests, rendered = self._render_expected_mappings()
+
+        self.assertEqual(len(reverse_location_map), len(location_name_to_id))
+        lifepath_wire_id = location_name_to_id["Lifepath Chosen"]
+        ending_wire_id = location_name_to_id["Ending Reached"]
+        self.assertEqual(reverse_location_map[lifepath_wire_id], "q000_street_kid")
+        self.assertEqual(reverse_location_map[ending_wire_id], "q201_heir")
+
+        vendor_entries = [
+            (key, data)
+            for key, data in location_table.items()
+            if data.category == LocationCategory.VENDOR and not data.retired and data.code is not None
+        ]
+        self.assertTrue(vendor_entries)
+        for key, data in vendor_entries:
+            self.assertEqual(reverse_location_map[location_name_to_id[data.display_name]], key)
+
+        for retired_key in (
+            "VendorCheck_WatLchMelee02_1",
+            "VendorCheck_WatLchMelee02_2",
+            "VendorCheck_WatLchMelee02_3",
+        ):
+            self.assertNotIn(retired_key, reverse_location_map.values())
+
+        # Existing methods must remain intact.
+        _extract_reds_method_body(rendered, "public static func ResolveLocationAddress(locationId: String) -> Int64")
+        _extract_reds_method_body(rendered, "public static func GetAllLocationIds() -> array<String>")
+        _extract_reds_method_body(rendered, "public static func ResolveItemId(itemId: Int64) -> String")
+
+        reverse_body = _extract_reds_method_body(
+            rendered,
+            "public static func ResolveLocationIdFromAddress(locationAddress: Int64) -> String",
+        )
+        self.assertIn(f'if locationAddress == {lifepath_wire_id}l {{ return "q000_street_kid"; }}', reverse_body)
+        self.assertIn(f'if locationAddress == {ending_wire_id}l {{ return "q201_heir"; }}', reverse_body)
+        for key, data in vendor_entries:
+            wire_id = location_name_to_id[data.display_name]
+            self.assertIn(f'if locationAddress == {wire_id}l {{ return "{key}"; }}', reverse_body)
+        self.assertEqual(reverse_body[-1], 'return "";')
+
+        display_to_key = {data.display_name: key for key, data in location_table.items() if not data.retired}
+        mw_base = setup_multiworld(
+            [Cyberpunk2077World],
+            options=[{"completion_goal": 1, "include_phantom_liberty_dlc": 0}],
+            seed=1,
+        )
+        required_base_keys = sorted(
+            display_to_key[name] for name in _get_required_side_quest_locations(mw_base.worlds[1], 1)
+        )
+        mw_dlc = setup_multiworld(
+            [Cyberpunk2077World],
+            options=[{"completion_goal": 1, "include_phantom_liberty_dlc": 1}],
+            seed=1,
+        )
+        required_all_keys = sorted(
+            display_to_key[name] for name in _get_required_side_quest_locations(mw_dlc.worlds[1], 1)
+        )
+        required_dlc_keys = sorted(set(required_all_keys) - set(required_base_keys))
+
+        self.assertEqual(base_side_quests, required_base_keys)
+        self.assertEqual(dlc_side_quests, required_dlc_keys)
+
+        base_body = _extract_reds_method_body(
+            rendered,
+            "public static func GetBaseSideQuestLocationIds() -> array<String>",
+        )
+        dlc_body = _extract_reds_method_body(
+            rendered,
+            "public static func GetDlcSideQuestLocationIds() -> array<String>",
+        )
+        self.assertEqual(_extract_pushed_ids(base_body), required_base_keys)
+        self.assertEqual(_extract_pushed_ids(dlc_body), required_dlc_keys)
+
+    def test_checked_in_redscript_mappings_match_render(self) -> None:
+        reds_path = _find_mappings_reds_path()
+        if reds_path is None:
+            self.skipTest("APArchipelagoIdMappings.reds is not present outside the mod repository")
+
+        _reverse_location_map, _base_side_quests, _dlc_side_quests, rendered = self._render_expected_mappings()
+        checked_in = reds_path.read_text(encoding="utf-8")
+        self.assertEqual(_strip_generated_utc_line(checked_in), _strip_generated_utc_line(rendered))

@@ -143,16 +143,36 @@ local function loadConfig()
         return
     end
 
-    if type(parsed.ip) == "string" and parsed.ip ~= "" then
-        apConfig.ip = parsed.ip
+    if type(parsed.ip) == "string" then
+        local trimmedIp = trimString(parsed.ip)
+        if trimmedIp ~= "" then
+            apConfig.ip = trimmedIp
+        end
     end
     local port = parsePort(parsed.port)
-    if port and port >= 0 and port <= 65535 then
+    if port and port >= 1 and port <= 65535 then
         apConfig.port = math.floor(port)
     end
-    if type(parsed.slotName) == "string" and parsed.slotName ~= "" then
-        apConfig.slotName = parsed.slotName
+    if type(parsed.slotName) == "string" then
+        local trimmedSlot = trimString(parsed.slotName)
+        if trimmedSlot ~= "" then
+            apConfig.slotName = trimmedSlot
+        end
     end
+end
+
+local function getTCPClientService()
+    local ok, service = pcall(function()
+        local container = Game.GetScriptableServiceContainer()
+        if not container then
+            return nil
+        end
+        return container:GetService("Archipelago.TCPClient")
+    end)
+    if ok then
+        return service
+    end
+    return nil
 end
 
 local function saveConfig()
@@ -404,7 +424,7 @@ registerForEvent("onDraw", function()
         return
     end
 
-    local apService = Game.GetScriptableServiceContainer():GetService("Archipelago.TCPClient")
+    local apService = getTCPClientService()
     syncChatFromService(apService)
 
     ImGui.SetNextWindowSize(560, 520, ImGuiCond.FirstUseEver)
@@ -429,12 +449,13 @@ registerForEvent("onDraw", function()
 
     ImGui.Text("Port")
     ImGui.SetNextItemWidth(-1)
-    apConfig.port = ImGui.InputInt("##ArchipelagoPort", tonumber(apConfig.port) or DEFAULTS.port)
-    if tonumber(apConfig.port) < 0 then
-        apConfig.port = 0
-    elseif tonumber(apConfig.port) > 65535 then
-        apConfig.port = 65535
+    local parsedPort = tonumber(ImGui.InputInt("##ArchipelagoPort", tonumber(apConfig.port) or DEFAULTS.port)) or DEFAULTS.port
+    if parsedPort < 1 then
+        parsedPort = 1
+    elseif parsedPort > 65535 then
+        parsedPort = 65535
     end
+    apConfig.port = math.floor(parsedPort)
 
     ImGui.Text("Slot")
     ImGui.SetNextItemWidth(-1)
@@ -467,15 +488,20 @@ registerForEvent("onDraw", function()
                 statusMessage = "Disconnect failed."
             end
         else
+            local trimmedIp = trimString(apConfig.ip or "")
             local trimmedSlot = trimString(apConfig.slotName or "")
-            if trimmedSlot == "" then
+            if trimmedIp == "" then
+                connectionStatus = "DISCONNECTED"
+                statusMessage = "Host cannot be empty."
+            elseif trimmedSlot == "" then
                 connectionStatus = "DISCONNECTED"
                 statusMessage = "Slot name cannot be empty."
             else
+                apConfig.ip = trimmedIp
                 apConfig.slotName = trimmedSlot
                 saveConfig()
                 local success, err = pcall(function()
-                    apService:ConnectFromCET(apConfig.ip, tonumber(apConfig.port), apConfig.slotName, apConfig.password or "")
+                    apService:ConnectFromCET(apConfig.ip, tonumber(apConfig.port) or DEFAULTS.port, apConfig.slotName, apConfig.password or "")
                 end)
                 if success then
                     connectionStatus = "CONNECTING"
@@ -545,7 +571,7 @@ registerForEvent("onUpdate", function(deltaTime)
     end
     pumpAccumulator = 0.0
 
-    local apService = Game.GetScriptableServiceContainer():GetService("Archipelago.TCPClient")
+    local apService = getTCPClientService()
     if not apService then
         return
     end
@@ -572,7 +598,7 @@ end)
 registerForEvent("onShutdown", function()
     saveConfig()
     if connectionStatus == "CONNECTED" then
-        local apService = Game.GetScriptableServiceContainer():GetService("Archipelago.TCPClient")
+        local apService = getTCPClientService()
         if apService then
             pcall(function()
                 apService:DisconnectFromCET()

@@ -39,7 +39,8 @@ public final func BuyItemFromVendor(item: wref<gameItemData>, quantity: Int32, o
             let tcpService: ref<TCPClient> = GameInstance.GetScriptableServiceContainer().GetService(APConstants.GetTCPClientName()) as TCPClient;
             APQuestLocationLookup.SendLocationCheck(questSystem, tcpService, locationId);
         } else {
-            APLogger.LogDebug(s"Skipping VendorCheck send for inactive location: \(locationId)");
+            APLogger.LogWarning(s"Blocked VendorCheck purchase while disconnected or inactive: \(locationId)");
+            return;
         }
 
         wrappedMethod(item, quantity, requestId);

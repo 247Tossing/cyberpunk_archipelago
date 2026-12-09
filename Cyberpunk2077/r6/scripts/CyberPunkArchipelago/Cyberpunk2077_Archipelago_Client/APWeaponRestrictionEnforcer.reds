@@ -88,7 +88,13 @@ public final func EquipItem(itemId: ItemID, slot: Int32, opt forceEquip: Bool) -
         return;
     }
 
-    let itemType = itemRecord.ItemType().Type();
+    let itemTypeRecord = itemRecord.ItemType();
+    if !IsDefined(itemTypeRecord) {
+        wrappedMethod(itemId, slot, forceEquip);
+        return;
+    }
+
+    let itemType = itemTypeRecord.Type();
     APLogger.LogDebug(s"Item Type is: \(itemType)");
     if weaponEnforcer.CanEquipWeapon(itemType) {
         APLogger.LogDebug("Weapon equip allowed");

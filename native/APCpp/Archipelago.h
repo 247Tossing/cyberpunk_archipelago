@@ -46,6 +46,7 @@ void AP_SetClientVersion(AP_NetworkVersion*);
 /* Configuration Functions */
 
 void AP_EnableQueueItemRecvMsgs(bool);
+void AP_EnableLegacyMessageQueue(bool enable);
 
 void AP_SetDeathLinkSupported(bool);
 
@@ -88,7 +89,8 @@ void AP_StoryComplete();
 
 bool AP_DeathLinkPending();
 void AP_DeathLinkClear();
-void AP_DeathLinkSend(const std::string &cause = "");
+bool AP_DeathLinkSend(const std::string &cause = "");
+int AP_GetDeathLinkAmnestyRemaining();
 
 /* Message Management Types */
 
@@ -97,6 +99,7 @@ enum struct AP_MessageType {
 };
 
 struct AP_Message {
+    virtual ~AP_Message() = default;
     AP_MessageType type = AP_MessageType::Plaintext;
     std::string text;
 };
@@ -130,6 +133,7 @@ void AP_ClearLatestMessage();
 AP_Message* AP_GetLatestMessage();
 bool AP_PollChatMessage();
 const char* AP_GetPolledChatMessageJson();
+bool AP_PollChatMessageString(std::string& outJson);
 
 void AP_Say(std::string);
 
@@ -162,8 +166,11 @@ struct AP_RoomInfo {
 int AP_GetRoomInfo(AP_RoomInfo*);
 AP_ConnectionStatus AP_GetConnectionStatus();
 const char* AP_GetLastConnectionError();
+std::string AP_GetLastConnectionErrorString();
 std::uint64_t AP_GetUUID();
 int AP_GetPlayerID();
+std::string AP_GetSeedName();
+int AP_GetPlayerTeam();
 
 /* Serverside Data Types */
 

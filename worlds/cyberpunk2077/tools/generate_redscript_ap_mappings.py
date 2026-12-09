@@ -31,12 +31,16 @@ import argparse
 import datetime
 import os
 import sys
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Dict, Iterable, List, Tuple
-
 
 THIS_FILE = Path(__file__).resolve()
 WORLD_DIR = THIS_FILE.parent.parent
+
+_CANONICAL_REVERSE_LOCATION_ALIASES: dict[str, str] = {
+    "Lifepath Chosen": "q000_street_kid",
+    "Ending Reached": "q201_heir",
+}
 
 
 def _load_world_modules():
@@ -47,14 +51,15 @@ def _load_world_modules():
     as ARCHIPELAGO_ROOT is set (or an Archipelago checkout sits beside the mod).
     """
     try:
-        from worlds.cyberpunk2077 import locations as locations_mod  # type: ignore
         from worlds.cyberpunk2077 import items as items_mod  # type: ignore
+        from worlds.cyberpunk2077 import locations as locations_mod  # type: ignore
+
         return locations_mod, items_mod
     except ImportError:
         pass
 
     ap_root = os.environ.get("ARCHIPELAGO_ROOT")
-    candidates: List[Path] = []
+    candidates: list[Path] = []
     if ap_root:
         candidates.append(Path(ap_root))
     # Walk up from this file looking for a sibling Archipelago checkout.
@@ -66,8 +71,9 @@ def _load_world_modules():
         if candidate.is_dir() and (candidate / "BaseClasses.py").is_file():
             sys.path.insert(0, str(candidate))
             try:
-                from worlds.cyberpunk2077 import locations as locations_mod  # type: ignore
                 from worlds.cyberpunk2077 import items as items_mod  # type: ignore
+                from worlds.cyberpunk2077 import locations as locations_mod  # type: ignore
+
                 return locations_mod, items_mod
             except ImportError:
                 sys.path.remove(str(candidate))
@@ -81,7 +87,7 @@ def _load_world_modules():
     )
 
 
-def build_location_mapping(locations_mod) -> Dict[str, int]:
+def build_location_mapping(locations_mod) -> dict[str, int]:
     """Return ``{internal_check_string: archipelago_wire_id}``.
 
     Mirrors the same resolution order the client uses today (see
@@ -97,7 +103,7 @@ def build_location_mapping(locations_mod) -> Dict[str, int]:
     aliases = locations_mod.location_internal_id_to_display_name
     location_name_to_id = locations_mod.location_name_to_id
 
-    result: Dict[str, int] = {}
+    result: dict[str, int] = {}
     for internal_id, display_name in aliases.items():
         wire_id = location_name_to_id.get(display_name)
         if wire_id is None:
@@ -106,13 +112,77 @@ def build_location_mapping(locations_mod) -> Dict[str, int]:
     return result
 
 
-def build_item_mapping(items_mod) -> Dict[int, str]:
+def build_item_mapping(items_mod) -> dict[int, str]:
     """Return ``{archipelago_wire_id: in_game_ap_string}`` from items.py."""
     return dict(items_mod.item_id_to_game_id)
 
 
+def build_reverse_location_mapping(locations_mod) -> dict[int, str]:
+    """Return ``{archipelago_wire_id: canonical_internal_check_string}``.
+
+    Maps each numeric wire ID in ``locations_mod.location_name_to_id`` back to
+    its canonical internal key:
+
+    - ``"Lifepath Chosen"`` -> ``"q000_street_kid"``
+    - ``"Ending Reached"`` -> ``"q201_heir"``
+    - All others -> the non-retired key in ``locations_mod.location_table``
+      whose ``.display_name`` matches.
+    """
+    display_to_internal: dict[str, str] = {}
+    for internal_id, data in locations_mod.location_table.items():
+        if data.retired:
+            continue
+        if data.display_name in display_to_internal:
+            raise ValueError(
+                f"Duplicate non-retired display_name {data.display_name!r} "
+                f"for {display_to_internal[data.display_name]!r} and {internal_id!r}"
+            )
+        display_to_internal[data.display_name] = internal_id
+
+    result: dict[int, str] = {}
+    for display_name, wire_id in locations_mod.location_name_to_id.items():
+        if display_name in _CANONICAL_REVERSE_LOCATION_ALIASES:
+            internal_id = _CANONICAL_REVERSE_LOCATION_ALIASES[display_name]
+        elif display_name in display_to_internal:
+            internal_id = display_to_internal[display_name]
+        else:
+            raise KeyError(
+                f"Published location {display_name!r} ({wire_id}) has no non-retired entry in location_table"
+            )
+
+        wire_int = int(wire_id)
+        if wire_int in result:
+            raise ValueError(
+                f"Duplicate wire ID {wire_int} for {result[wire_int]!r} and {internal_id!r}"
+            )
+        result[wire_int] = internal_id
+
+    return result
+
+
+def build_side_quest_location_lists(locations_mod) -> tuple[list[str], list[str]]:
+    """Return ``(sorted_base_side_quest_keys, sorted_dlc_side_quest_keys)``."""
+    location_category = locations_mod.LocationCategory
+    base_categories = {
+        location_category.SIDE_QUEST,
+        location_category.ENDING_SIDE_QUEST,
+    }
+    base_keys: list[str] = []
+    dlc_keys: list[str] = []
+    for internal_id, data in locations_mod.location_table.items():
+        if data.retired:
+            continue
+        if data.category in base_categories:
+            base_keys.append(internal_id)
+        elif data.category == location_category.DLC_SIDE:
+            dlc_keys.append(internal_id)
+    base_keys.sort()
+    dlc_keys.sort()
+    return base_keys, dlc_keys
+
+
 def _escape_reds_string(value: str) -> str:
-    return value.replace("\\", "\\\\").replace("\"", "\\\"")
+    return value.replace("\\", "\\\\").replace('"', '\\"')
 
 
 REDS_HEADER = """// AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
@@ -135,6 +205,20 @@ REDS_HEADER = """// AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
 // GetAllLocationIds() -> array<String>
 //   Returns every internal check string so the client can re-send all
 //   previously-completed checks on connect/respawn (APGameSystem.SendSyncChecks).
+//
+// ResolveLocationIdFromAddress(locationAddress: Int64) -> String
+//   Maps an Archipelago numeric wire location id back to its canonical internal
+//   check string ("q000_street_kid" for Lifepath Chosen, "q201_heir" for
+//   Ending Reached, or the non-retired location_table key). Returns "" if
+//   no mapping exists.
+//
+// GetBaseSideQuestLocationIds() -> array<String>
+//   Returns sorted internal check keys for non-retired base side quests
+//   (SIDE_QUEST and ENDING_SIDE_QUEST).
+//
+// GetDlcSideQuestLocationIds() -> array<String>
+//   Returns sorted internal check keys for non-retired Phantom Liberty side
+//   quests (DLC_SIDE).
 
 module Archipelago
 
@@ -142,9 +226,9 @@ public class APArchipelagoIdMappings {{
 """
 
 
-def _emit_location_resolver(location_map: Dict[str, int]) -> List[str]:
+def _emit_location_resolver(location_map: dict[str, int]) -> list[str]:
     items = sorted(location_map.items(), key=lambda kv: (kv[1], kv[0]))
-    lines: List[str] = []
+    lines: list[str] = []
     lines.append("    public static func ResolveLocationAddress(locationId: String) -> Int64 {")
     lines.append("        if StrLen(locationId) == 0 { return -1l; }")
     for internal_id, wire_id in items:
@@ -156,23 +240,28 @@ def _emit_location_resolver(location_map: Dict[str, int]) -> List[str]:
     return lines
 
 
-def _emit_location_id_list(location_map: Dict[str, int]) -> List[str]:
-    # Emit every internal check string so the client can re-send all
-    # previously-completed checks on connect/respawn (see APGameSystem.SendSyncChecks).
-    internal_ids = sorted(location_map.keys())
-    lines: List[str] = []
-    lines.append("    public static func GetAllLocationIds() -> array<String> {")
+def _emit_string_list_method(method_name: str, values: Iterable[str]) -> list[str]:
+    lines: list[str] = []
+    lines.append(f"    public static func {method_name}() -> array<String> {{")
     lines.append("        let ids: array<String>;")
-    for internal_id in internal_ids:
-        lines.append(f'        ArrayPush(ids, "{_escape_reds_string(internal_id)}");')
+    lines.extend(
+        f'        ArrayPush(ids, "{_escape_reds_string(value)}");'
+        for value in values
+    )
     lines.append("        return ids;")
     lines.append("    }")
     return lines
 
 
-def _emit_item_resolver(item_map: Dict[int, str]) -> List[str]:
+def _emit_location_id_list(location_map: dict[str, int]) -> list[str]:
+    # Emit every internal check string so the client can re-send all
+    # previously-completed checks on connect/respawn (see APGameSystem.SendSyncChecks).
+    return _emit_string_list_method("GetAllLocationIds", sorted(location_map.keys()))
+
+
+def _emit_item_resolver(item_map: dict[int, str]) -> list[str]:
     items = sorted(item_map.items(), key=lambda kv: kv[0])
-    lines: List[str] = []
+    lines: list[str] = []
     lines.append("    public static func ResolveItemId(itemId: Int64) -> String {")
     for wire_id, in_game in items:
         lines.append(
@@ -183,14 +272,39 @@ def _emit_item_resolver(item_map: Dict[int, str]) -> List[str]:
     return lines
 
 
-def render(location_map: Dict[str, int], item_map: Dict[int, str]) -> str:
-    timestamp = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
-    lines: List[str] = [REDS_HEADER.format(timestamp=timestamp)]
+def _emit_reverse_location_resolver(reverse_location_map: dict[int, str]) -> list[str]:
+    items = sorted(reverse_location_map.items(), key=lambda kv: kv[0])
+    lines: list[str] = []
+    lines.append("    public static func ResolveLocationIdFromAddress(locationAddress: Int64) -> String {")
+    for wire_id, internal_id in items:
+        lines.append(
+            f'        if locationAddress == {wire_id}l {{ return "{_escape_reds_string(internal_id)}"; }}'
+        )
+    lines.append('        return "";')
+    lines.append("    }")
+    return lines
+
+
+def render(
+    location_map: dict[str, int],
+    item_map: dict[int, str],
+    reverse_location_map: dict[int, str],
+    base_side_quests: list[str],
+    dlc_side_quests: list[str],
+) -> str:
+    timestamp = datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
+    lines: list[str] = [REDS_HEADER.format(timestamp=timestamp)]
     lines.extend(_emit_location_resolver(location_map))
     lines.append("")
     lines.extend(_emit_location_id_list(location_map))
     lines.append("")
     lines.extend(_emit_item_resolver(item_map))
+    lines.append("")
+    lines.extend(_emit_reverse_location_resolver(reverse_location_map))
+    lines.append("")
+    lines.extend(_emit_string_list_method("GetBaseSideQuestLocationIds", base_side_quests))
+    lines.append("")
+    lines.extend(_emit_string_list_method("GetDlcSideQuestLocationIds", dlc_side_quests))
     lines.append("}")
     lines.append("")
     return "\n".join(lines)
@@ -244,7 +358,15 @@ def main(argv: Iterable[str] | None = None) -> int:
     locations_mod, items_mod = _load_world_modules()
     location_map = build_location_mapping(locations_mod)
     item_map = build_item_mapping(items_mod)
-    rendered = render(location_map, item_map)
+    reverse_location_map = build_reverse_location_mapping(locations_mod)
+    base_side_quests, dlc_side_quests = build_side_quest_location_lists(locations_mod)
+    rendered = render(
+        location_map,
+        item_map,
+        reverse_location_map,
+        base_side_quests,
+        dlc_side_quests,
+    )
 
     if args.print_only:
         sys.stdout.write(rendered)
@@ -252,9 +374,11 @@ def main(argv: Iterable[str] | None = None) -> int:
 
     output = args.output or _resolve_default_output()
     write_reds(output, rendered)
-    print(
+    sys.stdout.write(
         f"[gen_reds] wrote {output}  "
-        f"(locations: {len(location_map)}, items: {len(item_map)})"
+        f"(locations: {len(location_map)}, reverse: {len(reverse_location_map)}, "
+        f"items: {len(item_map)}, base_side: {len(base_side_quests)}, "
+        f"dlc_side: {len(dlc_side_quests)})\n"
     )
     return 0
 

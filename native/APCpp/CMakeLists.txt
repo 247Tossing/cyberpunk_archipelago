@@ -101,7 +101,7 @@ if((NOT JSONCPP_FOUND) OR BUNDLED_JSONCPP)
 endif((NOT JSONCPP_FOUND) OR BUNDLED_JSONCPP)
 
 if (WIN32)
-    target_link_libraries(APCpp ws2_32)
+    target_link_libraries(APCpp ws2_32 crypt32)
 endif(WIN32)
 
 install(TARGETS APCpp PUBLIC_HEADER)

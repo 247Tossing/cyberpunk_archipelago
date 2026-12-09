@@ -1,7 +1,7 @@
 module Archipelago
 
 public class APGameSystem extends ScriptableSystem {
-    let listenerID: Uint32; 
+    private let tarotListenerId: Uint32 = 0u;
 
     // Cached handler references (initialized in OnAttach)
     private let inventoryHandler: ref<APInventoryHandler>;
@@ -18,6 +18,11 @@ public class APGameSystem extends ScriptableSystem {
     }
 
     public func OnDetach() -> Void {
+        let questSystem: ref<QuestsSystem> = GameInstance.GetQuestsSystem(this.GetGameInstance()) as QuestsSystem;
+        if IsDefined(questSystem) && this.tarotListenerId != 0u {
+            questSystem.UnregisterListener(n"mq033_grafitti_counter", this.tarotListenerId);
+            this.tarotListenerId = 0u;
+        }
         let journalManager: ref<JournalManager> = GameInstance.GetJournalManager(this.GetGameInstance());
         if IsDefined(journalManager) {
             journalManager.UnregisterScriptCallback(this, n"HandleJournalStateChange");
@@ -56,7 +61,25 @@ public class APGameSystem extends ScriptableSystem {
                tcpClient.SendCheck(loc);
             }
         }
+        if tcpClient.IsConnected() {
+            APQuestLocationLookup.TrySendGoalCompletion(questSystem, tcpClient);
+        }
         APLogger.LogInfo("Check Sync Complete");
+    }
+
+    public func IsPlayerReadyForInventory() -> Bool {
+        if !IsDefined(this.inventoryHandler) || !IsDefined(this.questHandler) {
+            return false;
+        }
+        let game: GameInstance = this.GetGameInstance();
+        let playerSystem: ref<PlayerSystem> = GameInstance.GetPlayerSystem(game);
+        if !IsDefined(playerSystem) {
+            return false;
+        }
+        let player: ref<GameObject> = playerSystem.GetLocalPlayerMainGameObject();
+        let transactionSystem: ref<TransactionSystem> = GameInstance.GetTransactionSystem(game);
+        let questSystem: ref<QuestsSystem> = GameInstance.GetQuestsSystem(game) as QuestsSystem;
+        return IsDefined(player) && IsDefined(transactionSystem) && IsDefined(questSystem);
     }
 
     public func SyncData() -> Void {
@@ -76,7 +99,7 @@ public class APGameSystem extends ScriptableSystem {
         let gameStateItems: ref<APItemList> = APGameState.GetItems();
         APLogger.LogInfo(s"Starting Item Sync - \(ArraySize(gameStateItems.Items)) tracked item(s)");
 
-        for item in gameStateItems.Items { 
+        for item in gameStateItems.Items {
             // Try to get the item from the FactsDB
             let itemCountFromFact: Int32 = this.inventoryHandler.GetItemFactCount(item.itemID);
             let stateCount: Int32 = item.totalFromAP;
@@ -88,8 +111,9 @@ public class APGameSystem extends ScriptableSystem {
                 // Route to appropriate handler based on item type
                 if StrCmp(item.itemID, APConstants.GetMoneyItemId()) == 0 {
                     // Money/Eddies
-                    this.inventoryHandler.GiveEddies(difference);
-                    this.inventoryHandler.IncrementItemFact(item.itemID, difference);
+                    if this.inventoryHandler.GiveEddies(difference) {
+                        this.inventoryHandler.IncrementItemFact(item.itemID, difference);
+                    }
                 }
                 else if APItemParser.IsQuestKey(item.itemID) {
                     // Quest keys (binary - just set to 1)
@@ -99,7 +123,9 @@ public class APGameSystem extends ScriptableSystem {
                     // Progressive items (need special handling)
                     let i: Int32 = 0;
                     while i < difference {
-                        this.HandleProgressiveItem(item.itemID);
+                        if !this.HandleProgressiveItem(item.itemID) {
+                            break;
+                        }
                         i += 1;
                     }
                 }
@@ -113,8 +139,9 @@ public class APGameSystem extends ScriptableSystem {
                 }
                 else {
                     // Regular inventory items
-                    this.inventoryHandler.GiveInventoryItem(item.itemID, difference);
-                    this.inventoryHandler.IncrementItemFact(item.itemID, difference);
+                    if this.inventoryHandler.GiveInventoryItem(item.itemID, difference) {
+                        this.inventoryHandler.IncrementItemFact(item.itemID, difference);
+                    }
                 }
             }
         }
@@ -182,9 +209,9 @@ public class APGameSystem extends ScriptableSystem {
         }
     }
 
-    public func HandleWeaponUnlock(weaponAuth: String) -> Void {
+    public func HandleWeaponUnlock(weaponAuth: String) -> Bool {
         // Weapon unlocks are handled via quest keys for pass-gated restrictions, so just add the quest key
-        this.AddQuestKey(weaponAuth);
+        return this.AddQuestKey(weaponAuth);
     }
 
     public func GetDistrictUnlockStatus(district: String) -> Bool {
@@ -192,6 +219,29 @@ public class APGameSystem extends ScriptableSystem {
             return this.districtManager.IsDistrictUnlocked(district);
         }
         return false;
+    }
+
+    public func RegisterTarotListener() -> Void {
+        let questSystem: ref<QuestsSystem> = GameInstance.GetQuestsSystem(this.GetGameInstance()) as QuestsSystem;
+        if !IsDefined(questSystem) {
+            return;
+        }
+        if this.tarotListenerId != 0u {
+            questSystem.UnregisterListener(n"mq033_grafitti_counter", this.tarotListenerId);
+            this.tarotListenerId = 0u;
+        }
+        this.tarotListenerId = questSystem.RegisterListener(n"mq033_grafitti_counter", this, n"HandleTarotCollected");
+    }
+
+    public func SyncTarotFactsFromCounter() -> Void {
+        let questSystem: ref<QuestsSystem> = GameInstance.GetQuestsSystem(this.GetGameInstance()) as QuestsSystem;
+        if !IsDefined(questSystem) {
+            return;
+        }
+        let count: Int32 = questSystem.GetFact(StringToName(APConstants.GetTarotCounterFact()));
+        if count > 0 {
+            this.SendTarotFound(count);
+        }
     }
 
     public func HandleTarotCollected(value: Int32) -> Void {
@@ -281,24 +331,31 @@ public class APGameSystem extends ScriptableSystem {
     }
 
     //Progressive Items
-    public func HandleProgressiveItem(item: String) -> Void {
-        let APGameState: ref<APGameState> = GameInstance.GetScriptableServiceContainer().GetService(n"Archipelago.APGameState") as APGameState;
+    public func HandleProgressiveItem(item: String) -> Bool {
         if !IsDefined(this.inventoryHandler) {
             APLogger.LogDebug("APGameSystem: Cannot handle progressive item - inventory handler not available");
-            return;
+            return false;
         }
         let progressionLevel: Int32 = this.inventoryHandler.GetItemFactCount(item) + 1;
         let resolvedItem: String = APItemProgression.GetProgressiveItem(item, progressionLevel);
-        this.AddInventoryItem(resolvedItem);
-        if IsDefined(APGameState) {
-            APGameState.GetItems().AddItem(resolvedItem, 1);
+        if StrLen(resolvedItem) == 0 {
+            APLogger.LogWarning(s"APGameSystem: Unmapped progressive item \(item) at level \(progressionLevel)");
+            return false;
+        }
+        if !this.AddInventoryItem(resolvedItem) {
+            return false;
         }
         this.inventoryHandler.IncrementItemFact(item, 1);
+        return true;
     }
 
-    //Deathlink    
+    //Deathlink
     public func HandleDeathLink() -> Bool {
-        let player: ref<PlayerPuppet> = GameInstance.GetPlayerSystem(this.GetGameInstance()).GetLocalPlayerMainGameObject() as PlayerPuppet;
+        let playerSystem: ref<PlayerSystem> = GameInstance.GetPlayerSystem(this.GetGameInstance());
+        let player: ref<PlayerPuppet>;
+        if IsDefined(playerSystem) {
+            player = playerSystem.GetLocalPlayerMainGameObject() as PlayerPuppet;
+        }
         let APGameState: ref<APGameState> = GameInstance.GetScriptableServiceContainer().GetService(n"Archipelago.APGameState") as APGameState;
         if !IsDefined(player) {
             APLogger.LogDebug("DeathLink: HandleDeathLink — player puppet not available");
@@ -321,42 +378,48 @@ public class APGameSystem extends ScriptableSystem {
     }
 
     // For when the player receives a quest item from the Archipelago server.
-    public func AddQuestKey(questKey: String) -> Void {
+    public func AddQuestKey(questKey: String) -> Bool {
         if IsDefined(this.questHandler) {
-            this.questHandler.SetQuestKey(questKey);
-        } else {
-            APLogger.LogDebug("APGameSystem: Quest handler not available");
+            return this.questHandler.SetQuestKey(questKey);
         }
+        APLogger.LogDebug("APGameSystem: Quest handler not available");
+        return false;
     }
-    
+
     public func AddSkillPoint(skillPoint: String) -> Void {
         //let pds: ref<PlayerDevelopmentSystem> = PlayerDevelopmentSystem.GetInstance(GameInstance.GetPlayerSystem(this.GetGameInstance()) as GameObject);
-         
+
     }
 
     // Delegate to inventory handler
-    public func AddInventoryItem(item: String) -> Void {
-        if IsDefined(this.inventoryHandler) {
-            this.inventoryHandler.GiveInventoryItem(item, 1);
-            this.inventoryHandler.IncrementItemFact(item, 1);
-        } else {
+    public func AddInventoryItem(item: String) -> Bool {
+        if !IsDefined(this.inventoryHandler) {
             APLogger.LogDebug("APGameSystem: Inventory handler not available");
+            return false;
         }
+        if !this.inventoryHandler.GiveInventoryItem(item, 1) {
+            return false;
+        }
+        this.inventoryHandler.IncrementItemFact(item, 1);
+        return true;
     }
 
     // Delegate to inventory handler
-    public func AddEddies(amount: Int32) -> Void {
-        if IsDefined(this.inventoryHandler) {
-            this.inventoryHandler.GiveEddies(amount);
-            this.inventoryHandler.IncrementItemFact(APConstants.GetMoneyItemId(), amount);
-        } else {
+    public func AddEddies(amount: Int32) -> Bool {
+        if !IsDefined(this.inventoryHandler) {
             APLogger.LogDebug("APGameSystem: Inventory handler not available");
+            return false;
         }
+        if !this.inventoryHandler.GiveEddies(amount) {
+            return false;
+        }
+        this.inventoryHandler.IncrementItemFact(APConstants.GetMoneyItemId(), amount);
+        return true;
     }
 
     public func HasItem(itemID: String) -> Bool {
         let questSystem: ref<QuestsSystem> = GameInstance.GetQuestsSystem(this.GetGameInstance()) as QuestsSystem;
-        if questSystem.GetFact(StringToName(itemID)) >= 1 {
+        if IsDefined(questSystem) && questSystem.GetFact(StringToName(itemID)) >= 1 {
             return true;
         }
         return false;
@@ -378,7 +441,7 @@ public class APGameSystem extends ScriptableSystem {
         APLogger.LogInfo(s"Synced \(ArraySize(itemList)) Items from AP Server");
 
         let tcpClient: ref<TCPClient> = GameInstance.GetScriptableServiceContainer().GetService(n"Archipelago.TCPClient") as TCPClient;
-        if IsDefined(tcpClient) {
+        if IsDefined(tcpClient) && IsDefined(APGameState) {
             // Send total NetworkItems count (not unique item types) to match Python's len(received_items)
             tcpClient.SendSyncCompleteResponse(APGameState.totalNetworkItemsReceived);
         }
@@ -441,11 +504,11 @@ public class APGameSystem extends ScriptableSystem {
         // Note: Skill points and traps not added as they're not fully implemented
     }
 
-    public func HandleItemReceived(item: String) -> Void {
+    public func HandleItemReceived(item: String) -> Bool {
         let APGameState: ref<APGameState> = GameInstance.GetScriptableServiceContainer().GetService(n"Archipelago.APGameState") as APGameState;
 
         if !APItemParser.IsValidAPItem(item) {
-            return;
+            return false;
         }
 
         APLogger.LogDebug(s"APGameSystem: Item received from AP server: \(item)");
@@ -454,63 +517,92 @@ public class APGameSystem extends ScriptableSystem {
         let items: ref<APItemList>;
         if IsDefined(APGameState) {
             items = APGameState.GetItems();
-            // Increment NetworkItem counter for real-time items from queue worker
-            APGameState.totalNetworkItemsReceived += 1;
         }
 
+        let granted: Bool = false;
+
         if APItemParser.IsQuestKey(item) {
-            if IsDefined(items) {
+            granted = this.AddQuestKey(item);
+            if granted && IsDefined(items) {
                 items.AddItem(item, 1);
             }
-            this.AddQuestKey(item);
         }
         else if APItemParser.IsSkillPoint(item) {
             // Not implemented
+            granted = true;
         }
         else if APItemParser.IsTrap(item) {
             let APTrapSystem: ref<APTrapSystem> = GameInstance.GetScriptableSystemsContainer(GetGameInstance()).Get(n"Archipelago.APTrapSystem") as APTrapSystem;
             if IsDefined(APTrapSystem) {
                 APTrapSystem.DoTrap(item);
+                granted = true;
             }
         }
         else if APItemParser.IsEddies(item) {
             let amount: Int32 = APItemParser.ParseEddiesAmount(item);
-            if IsDefined(items) {
-                items.AddItem(APConstants.GetMoneyItemId(), amount);
+            if amount > 0 {
+                granted = this.AddEddies(amount);
+                if granted && IsDefined(items) {
+                    items.AddItem(APConstants.GetMoneyItemId(), amount);
+                }
             }
-            this.AddEddies(amount);
         }
         else if APItemParser.IsInventoryItem(item) {
             let itemId: String = APItemParser.ParseInventoryItemId(item);
-            if IsDefined(items) {
-                items.AddItem(itemId, 1);
+            if StrLen(itemId) > 0 {
+                granted = this.AddInventoryItem(itemId);
+                if granted && IsDefined(items) {
+                    items.AddItem(itemId, 1);
+                }
             }
-            this.AddInventoryItem(itemId);
         }
         else if APItemParser.IsProgressiveItem(item) {
-            if IsDefined(items) {
+            granted = this.HandleProgressiveItem(item);
+            if granted && IsDefined(items) {
                 items.AddItem(item, 1);
             }
-            this.HandleProgressiveItem(item);
         }
         else if APItemParser.IsDistrictToken(item) {
-            if IsDefined(items) {
-                items.AddItem(item, 1);
+            if IsDefined(this.districtManager) && IsDefined(this.questHandler) {
+                this.HandleDistrictUnlock(item);
+                granted = this.questHandler.HasQuestKey(item);
+                if granted && IsDefined(items) {
+                    items.AddItem(item, 1);
+                }
             }
-            this.HandleDistrictUnlock(item);
         }
         else if APItemParser.IsWeaponAuthorization(item) {
-            if IsDefined(items) {
+            granted = this.HandleWeaponUnlock(item);
+            if granted && IsDefined(items) {
                 items.AddItem(item, 1);
             }
-            this.HandleWeaponUnlock(item);
         }
+
+        if granted && IsDefined(APGameState) {
+            // Increment NetworkItem counter for real-time items from queue worker
+            APGameState.totalNetworkItemsReceived += 1;
+        }
+
+        return granted;
     }
 
     public func SendTarotFound(tarotNumber: Int32) -> Void {
-        let tcpClient: ref<TCPClient> = GameInstance.GetScriptableServiceContainer().GetService(n"Archipelago.TCPClient") as TCPClient;
-        if IsDefined(tcpClient) {
-            tcpClient.SendCheck(s"\(APConstants.GetTarotCheckPrefix())\(tarotNumber)");
+        if tarotNumber <= 0 {
+            return;
+        }
+        let maxTarot: Int32 = tarotNumber;
+        if maxTarot > 26 {
+            maxTarot = 26;
+        }
+        let questSystem: ref<QuestsSystem> = GameInstance.GetQuestsSystem(this.GetGameInstance()) as QuestsSystem;
+        let tcpClient: ref<TCPClient> = GameInstance.GetScriptableServiceContainer().GetService(APConstants.GetTCPClientName()) as TCPClient;
+        if !IsDefined(questSystem) || !IsDefined(tcpClient) {
+            return;
+        }
+        let i: Int32 = 1;
+        while i <= maxTarot {
+            APQuestLocationLookup.SendLocationCheck(questSystem, tcpClient, s"\(APConstants.GetTarotCheckPrefix())\(i)");
+            i += 1;
         }
     }
 
@@ -526,7 +618,11 @@ public class APGameSystem extends ScriptableSystem {
             APLogger.LogError("APGameSystem: GetPhoneSystem() returned null");
             return;
         }
-        let player: ref<GameObject> = GameInstance.GetPlayerSystem(this.GetGameInstance()).GetLocalPlayerMainGameObject();
+        let playerSystem: ref<PlayerSystem> = GameInstance.GetPlayerSystem(this.GetGameInstance());
+        let player: ref<GameObject>;
+        if IsDefined(playerSystem) {
+            player = playerSystem.GetLocalPlayerMainGameObject();
+        }
         APLogger.LogDebug(s"APGameSystem: Player defined: \(IsDefined(player))");
         phoneSystem.SendItemNotification(player, senderName, itemDisplayName);
     }
@@ -534,6 +630,7 @@ public class APGameSystem extends ScriptableSystem {
 
 @wrapMethod(DistrictManager)
 public final func Update(evt: ref<DistrictEnteredEvent>) -> Void {
+    wrappedMethod(evt);
     let districtString: String = TDBID.ToStringDEBUG(evt.district);
     let APGameSystem: ref<APGameSystem> = GetGameInstance().GetScriptableSystemsContainer().Get(n"Archipelago.APGameSystem") as APGameSystem;
     if IsDefined(APGameSystem) {
@@ -550,6 +647,7 @@ protected cb func OnMakePlayerVisibleAfterSpawn(evt: ref<EndGracePeriodAfterSpaw
     // Local must not be named APGameSystem — that shadows the type and breaks static calls
     // (INVALID_STATIC_USE on ReleaseJacksonPlainsRipperdocStall1Checks).
     let gameSystem: ref<APGameSystem> = GetGameInstance().GetScriptableSystemsContainer().Get(n"Archipelago.APGameSystem") as APGameSystem;
+    let tcpClient: ref<TCPClient> = GameInstance.GetScriptableServiceContainer().GetService(n"Archipelago.TCPClient") as TCPClient;
     //APLogger.LogInfo( s"Character Visible");
     if IsDefined(APGameState) {
         //APLogger.LogInfo( "AP Game State Defined");
@@ -558,19 +656,30 @@ protected cb func OnMakePlayerVisibleAfterSpawn(evt: ref<EndGracePeriodAfterSpaw
         // Defer district enforcement until the post-spawn item backlog (if connected) has been
         // fully drained by TCPClient.Pump - see APGameState.itemResyncPending. Must happen before
         // SyncData so any DistrictEnteredEvent firing immediately after spawn is already covered.
-        let tcpClient: ref<TCPClient> = GameInstance.GetScriptableServiceContainer().GetService(n"Archipelago.TCPClient") as TCPClient;
         if IsDefined(tcpClient) {
             tcpClient.OnPlayerSpawned();
         }
 
-        gameSystem.SyncData();
-        APNGPlusBridge.TryReleasePrologueChecksOnSpawn(GetGameInstance());
-        APGameSystem.ReleaseJacksonPlainsRipperdocStall1Checks(GetGameInstance());
-        gameSystem.SendSyncChecks();
+        if IsDefined(gameSystem) {
+            if IsDefined(tcpClient) && tcpClient.IsConnected() {
+                gameSystem.SyncData();
+            }
+            APNGPlusBridge.TryReleasePrologueChecksOnSpawn(GetGameInstance());
+            APGameSystem.ReleaseJacksonPlainsRipperdocStall1Checks(GetGameInstance());
+            gameSystem.SyncTarotFactsFromCounter();
+            gameSystem.SendSyncChecks();
+        } else {
+            APNGPlusBridge.TryReleasePrologueChecksOnSpawn(GetGameInstance());
+            APGameSystem.ReleaseJacksonPlainsRipperdocStall1Checks(GetGameInstance());
+        }
 
         // Register the Archipelago phone contact on every spawn
         APLogger.LogDebug("OnSpawn: Attempting to register phone contact");
-        let player: ref<GameObject> = GameInstance.GetPlayerSystem(GetGameInstance()).GetLocalPlayerMainGameObject();
+        let playerSystem: ref<PlayerSystem> = GameInstance.GetPlayerSystem(GetGameInstance());
+        let player: ref<GameObject>;
+        if IsDefined(playerSystem) {
+            player = playerSystem.GetLocalPlayerMainGameObject();
+        }
         let phoneSystem: ref<APPhoneSystem> = APGameState.GetPhoneSystem();
         APLogger.LogDebug(s"OnSpawn: Player defined: \(IsDefined(player)), phoneSystem defined: \(IsDefined(phoneSystem))");
         if IsDefined(player) && IsDefined(phoneSystem) {
@@ -578,9 +687,8 @@ protected cb func OnMakePlayerVisibleAfterSpawn(evt: ref<EndGracePeriodAfterSpaw
         }
     }
 
-    let questSystem: ref<QuestsSystem> = GameInstance.GetQuestsSystem(GetGameInstance()) as QuestsSystem;
-    if IsDefined(questSystem) {
-        questSystem.RegisterListener(n"mq033_grafitti_counter", gameSystem, n"HandleTarotCollected");
+    if IsDefined(gameSystem) {
+        gameSystem.RegisterTarotListener();
     }
 
     let journalManager: ref<JournalManager> = GameInstance.GetJournalManager(GetGameInstance());
@@ -588,7 +696,7 @@ protected cb func OnMakePlayerVisibleAfterSpawn(evt: ref<EndGracePeriodAfterSpaw
         journalManager.UnregisterScriptCallback(gameSystem, n"HandleJournalStateChange");
         journalManager.RegisterScriptCallback(gameSystem, n"HandleJournalStateChange", gameJournalListenerType.State);
     }
-    
+
     return result;
 }
 
@@ -606,12 +714,16 @@ protected cb func OnShowDeathMenu() -> Bool {
         APLogger.LogInfo(
             s"DeathLink: outbound blocked — enableDeathLink=false (native slot_data=\(AP_GetDeathLinkEnabled()))"
         );
+        if APGameState.diedFromDeathLink {
+            APGameState.HandlePlayerRespawn();
+        }
         return wrappedMethod();
     }
 
     let tcpService: ref<TCPClient> = GameInstance.GetScriptableServiceContainer().GetService(n"Archipelago.TCPClient") as TCPClient;
     if APGameState.diedFromDeathLink {
         APLogger.LogInfo("DeathLink: outbound skipped — death was caused by inbound DeathLink");
+        APGameState.HandlePlayerRespawn();
         return wrappedMethod();
     }
 
@@ -625,3 +737,10 @@ protected cb func OnShowDeathMenu() -> Bool {
     return wrappedMethod();
 }
 
+// Fallback ending detection when entering the ending credits/holocall boards
+@wrapMethod(MenuScenario_FinalBoards)
+protected cb func OnEnterScenario(prevScenario: CName, userData: ref<IScriptable>) -> Bool {
+    let result: Bool = wrappedMethod(prevScenario, userData);
+    APQuestLocationLookup.HandleFinalBoardsEntered(GetGameInstance());
+    return result;
+}

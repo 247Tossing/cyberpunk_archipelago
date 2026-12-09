@@ -1,10 +1,12 @@
 #pragma once
 
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <mutex>
 #include <queue>
 #include <string>
+#include <unordered_set>
 
 #include "Archipelago.h"
 
@@ -34,6 +36,7 @@ public:
     bool StoryComplete();
 
     bool PollReceivedItemId(int64_t& outItemId);
+    bool PollCheckedLocationId(int64_t& outLocationId);
     bool PollChatMessage();
     std::string GetPolledChatMessageJson() const;
     int32_t GetPolledItemNetworkIndex() const;
@@ -57,6 +60,11 @@ public:
     bool GetWeaponRestrictSmg() const;
     bool GetVendorSanityEnabled() const;
     std::string GetVendorSanityStockLine() const;
+    int32_t GetCompletionGoal() const;
+    bool GetIncludePhantomLibertyDlc() const;
+    int32_t GetSessionIdentityHash() const;
+    int32_t GetItemClearSequence() const;
+    int32_t GetSlotDataRevision() const;
 
 private:
     APBridge() = default;
@@ -64,7 +72,11 @@ private:
     APBridge& operator=(const APBridge&) = delete;
 
     static void OnItemClear();
-    static void OnItemReceived(int64_t itemId, std::string senderName, std::string itemDisplayName, bool notify, int32_t networkIndex);
+    static void OnItemReceived(int64_t itemId,
+                               std::string senderName,
+                               std::string itemDisplayName,
+                               bool notify,
+                               int32_t networkIndex);
     static void OnLocationChecked(int64_t locationId);
     static void OnDeathLinkReceived();
     static void OnSlotDataDeathLink(int value);
@@ -81,10 +93,19 @@ private:
     static void OnSlotDataWeaponRestrictSmg(int value);
     static void OnSlotDataVendorSanity(int value);
     static void OnSlotDataVendorSanityStock(std::string value);
+    static void OnSlotDataCompletionGoal(int value);
+    static void OnSlotDataIncludePhantomLibertyDlc(int value);
+    static void OnSlotDataWorldVersion(int value);
 
-    bool IsReadyLocked() const; // caller must hold m_mutex
+    bool IsReadyLocked() const;         // caller must hold m_mutex
+    bool IsAuthenticatedLocked() const; // caller must hold m_mutex
 
-    void PushItem(int64_t itemId, const std::string& senderName, const std::string& itemDisplayName, bool shouldNotify, int32_t networkIndex);
+    void PushItem(int64_t itemId,
+                  const std::string& senderName,
+                  const std::string& itemDisplayName,
+                  bool shouldNotify,
+                  int32_t networkIndex);
+    void PushCheckedLocation(int64_t locationId);
 
     struct ReceivedItemEntry
     {
@@ -94,6 +115,7 @@ private:
         bool shouldNotify;
         int32_t networkIndex;
     };
+
     void MarkDeathLinkPending();
     void SetDeathLinkEnabled(bool value);
     void SetRestrictByMajorDistrict(bool value);
@@ -109,9 +131,16 @@ private:
     void SetWeaponRestrictSmg(bool value);
     void SetVendorSanityEnabled(bool value);
     void SetVendorSanityStockLine(const std::string& value);
-    void ShutdownLocked(bool clearConnectionError); // caller must hold m_mutex
+    void SetCompletionGoal(int32_t value);
+    void SetIncludePhantomLibertyDlc(bool value);
+    void SetWorldVersion(int32_t value);
+    void ResetSlotDataLocked();    // caller must hold m_mutex
+    void ResetSessionDataLocked(); // caller must hold m_mutex
+    void ShutdownInternal(bool clearConnectionError, const std::string& overrideError = "");
 
+    mutable std::mutex m_shutdownMutex;
     mutable std::mutex m_mutex;
+    std::atomic<bool> m_shuttingDown{false};
     bool m_initialized{false};
     bool m_started{false};
     bool m_connectAttemptActive{false};
@@ -132,7 +161,14 @@ private:
     bool m_weaponRestrictSmg{false};
     bool m_vendorSanityEnabled{false};
     std::string m_vendorSanityStockLine;
+    int32_t m_completionGoal{0};
+    bool m_includePhantomLibertyDlc{false};
+    int32_t m_worldVersion{0};
+    int32_t m_itemClearSequence{0};
+    int32_t m_slotDataRevision{0};
     std::queue<ReceivedItemEntry> m_receivedItems;
+    std::queue<int64_t> m_checkedLocations;
+    std::unordered_set<int64_t> m_checkedLocationSet;
     int32_t m_lastPolledNetworkIndex{-1};
     bool m_lastPolledShouldNotify{false};
     std::string m_lastPolledNotifySender;

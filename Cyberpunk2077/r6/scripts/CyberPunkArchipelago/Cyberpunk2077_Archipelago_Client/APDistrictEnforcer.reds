@@ -145,6 +145,11 @@ public class APDistrictEnforcer extends ScriptableSystem {
             case "Districts.SouthernBadlands":
             case "Districts.NorthernBadlands":
             case "Districts.BiotechnicaFlats":
+            case "Districts.LagunaBend":
+            case "Districts.SierraSonora":
+            case "Districts.SoCalBadlands":
+            case "Districts.Yucca":
+            case "Districts.MorroRock":
                 return APDistrict.Badlands;
 
             default:

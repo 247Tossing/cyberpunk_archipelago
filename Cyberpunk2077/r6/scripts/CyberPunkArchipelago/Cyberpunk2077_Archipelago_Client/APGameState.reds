@@ -28,6 +28,12 @@ public class APGameState extends ScriptableService {
     public let weaponRestrictSmg: Bool;
     public let weaponRestrictionConfigInitialized: Bool;
 
+    // Completion goal settings (synced from APWorld options via slot_data)
+    // completionGoal: 0 = Any Ending, 1 = Any Ending + All Side Quests, 2 = PL-Only
+    public let completionGoal: Int32;
+    public let includePhantomLibertyDlc: Bool;
+    public let completionGoalConfigInitialized: Bool;
+
     // Item tracking
     public let items: ref<APItemList>;
 
@@ -77,6 +83,40 @@ public class APGameState extends ScriptableService {
         return this.items;
     }
 
+    public func ClearItems() -> Void {
+        this.items = new APItemList();
+        this.totalNetworkItemsReceived = 0;
+    }
+
+    public func ResetSessionState() -> Void {
+        this.ClearItems();
+        this.diedFromDeathLink = false;
+        this.skillPointsAsItems = false;
+        this.enableDeathLink = false;
+        this.restrictByMajorDistrict = false;
+        this.restrictBySubDistrict = false;
+        this.districtTokenGatedMajorMask = 0;
+        this.districtRestrictionConfigInitialized = false;
+        this.vendorSanityEnabled = false;
+        this.vendorSanityStockLine = "";
+        let emptyVendorItems: array<ref<APVendorItem>>;
+        this.vendorSanityItems = emptyVendorItems;
+        this.vendorSanityConfigInitialized = false;
+        this.weaponRestrictionType = 0;
+        this.weaponRestrictPistol = false;
+        this.weaponRestrictMelee = false;
+        this.weaponRestrictRifle = false;
+        this.weaponRestrictSniper = false;
+        this.weaponRestrictLmg = false;
+        this.weaponRestrictShotgun = false;
+        this.weaponRestrictSmg = false;
+        this.weaponRestrictionConfigInitialized = false;
+        this.completionGoal = 0;
+        this.includePhantomLibertyDlc = false;
+        this.completionGoalConfigInitialized = false;
+        this.itemResyncPending = false;
+    }
+
     public func IsItemResyncPending() -> Bool {
         return this.itemResyncPending;
     }
@@ -123,9 +163,9 @@ public class APGameState extends ScriptableService {
 
         this.vendorSanityEnabled = enabled;
         this.vendorSanityStockLine = stockLine;
-        this.vendorSanityItems = APVendorItem.ParseStockLine(stockLine);
         this.vendorSanityConfigInitialized = true;
         if changed {
+            this.vendorSanityItems = APVendorItem.ParseStockLine(stockLine);
             this.LogVendorSanitySlotDataDebug();
         }
         return changed;
@@ -168,6 +208,19 @@ public class APGameState extends ScriptableService {
         this.weaponRestrictShotgun = restrictShotgun;
         this.weaponRestrictSmg = restrictSmg;
         this.weaponRestrictionConfigInitialized = true;
+        return changed;
+    }
+
+    public func SetCompletionGoalConfig(goal: Int32, includeDlc: Bool) -> Bool {
+        let changed: Bool = !this.completionGoalConfigInitialized
+            || this.completionGoal < goal
+            || this.completionGoal > goal
+            || (this.includePhantomLibertyDlc && !includeDlc)
+            || (!this.includePhantomLibertyDlc && includeDlc);
+
+        this.completionGoal = goal;
+        this.includePhantomLibertyDlc = includeDlc;
+        this.completionGoalConfigInitialized = true;
         return changed;
     }
 

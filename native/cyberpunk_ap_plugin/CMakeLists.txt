@@ -7,6 +7,7 @@ add_library(cyberpunk_ap_plugin SHARED
 target_include_directories(cyberpunk_ap_plugin PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_SOURCE_DIR}/APCpp
+    ${CMAKE_SOURCE_DIR}/APCpp/jsoncpp/include
     ${CMAKE_SOURCE_DIR}/RED4ext.SDK/include
 )
 
@@ -15,6 +16,10 @@ target_link_libraries(cyberpunk_ap_plugin PRIVATE APCpp)
 target_compile_definitions(cyberpunk_ap_plugin PRIVATE
     WIN32_LEAN_AND_MEAN
     NOMINMAX
+)
+
+target_compile_options(cyberpunk_ap_plugin PRIVATE
+    $<$<CXX_COMPILER_ID:MSVC>:/utf-8>
 )
 
 set_target_properties(cyberpunk_ap_plugin PROPERTIES

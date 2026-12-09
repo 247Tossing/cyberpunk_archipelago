@@ -52,9 +52,11 @@ public class APTrapSystem extends ScriptableSystem {
         wantedLevel.m_forcePlayerPositionAsLastCrimePoint = true;
         wantedLevel.m_forceIgnoreSecurityAreas = false;
         wantedLevel.m_wantedLevel = EPreventionHeatStage.Heat_5;
-        APTrapSystem.GreyDurationMultiplier = 50.0;
-        APTrapSystem.BlinkDurationMultiplier = 10.0;
-        APLogger.LogDebug(s"MostWantedTrap: GreyDurationMultiplier=\(APTrapSystem.GreyDurationMultiplier), BlinkDurationMultiplier=\(APTrapSystem.BlinkDurationMultiplier)");
+        if IsDefined(APTrapSystem) {
+            APTrapSystem.GreyDurationMultiplier = 50.0;
+            APTrapSystem.BlinkDurationMultiplier = 10.0;
+            APLogger.LogDebug(s"MostWantedTrap: GreyDurationMultiplier=\(APTrapSystem.GreyDurationMultiplier), BlinkDurationMultiplier=\(APTrapSystem.BlinkDurationMultiplier)");
+        }
         preventionSystem.OnSetWantedLevel(wantedLevel);
         APLogger.LogDebug(s"MostWantedTrap: OnSetWantedLevel called successfully");
     }
