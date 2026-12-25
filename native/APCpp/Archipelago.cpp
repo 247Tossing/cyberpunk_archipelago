@@ -68,6 +68,8 @@ static std::atomic<bool> deathlinksupported{false};
 static std::atomic<bool> enable_deathlink{false};
 static std::atomic<bool> breathlinksupported{false};
 static std::atomic<bool> enable_breathlink{false};
+// BreathLink "source": a random integer identifying this client, as in RingLink. The player name goes in "cause".
+static const int breathlink_id = static_cast<int>(std::random_device{}());
 static std::atomic<bool> queueitemrecvmsg{true};
 static std::atomic<bool> legacy_msg_queue_enabled{true};
 static std::atomic<bool> shutting_down{false};
@@ -1505,7 +1507,7 @@ bool AP_BreathLinkSend(const std::string &cause) {
         Json::Value v;
         // Fractional seconds, like Python's time.time(): other clients compare this value for echo detection.
         v["time"] = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
-        v["source"] = ap_player_name;
+        v["source"] = breathlink_id;
         v["cause"] = cause;
 
         AP_Bounce b;
@@ -2560,11 +2562,6 @@ bool parse_response(std::string msg, std::string &request) {
                 {
                     std::lock_guard<std::mutex> lock(ap_state_mutex);
                     bounceCb = bouncedfunc;
-                    const auto isOwnSource = [](const std::string& source) {
-                        const std::string ownAlias = getPlayerLocked(ap_player_team, ap_player_id).alias;
-                        return (!ap_player_name.empty() && source == ap_player_name) ||
-                               (!ownAlias.empty() && source == ownAlias);
-                    };
                     if (enable_breathlink.load() && recvbreath) {
                         const Json::Value& tagsArr = jsonField(pkt, "tags");
                         const Json::Value& dataObj = jsonField(pkt, "data");
@@ -2572,7 +2569,7 @@ bool parse_response(std::string msg, std::string &request) {
                             for (unsigned int j = 0; j < tagsArr.size(); j++) {
                                 if (jsonAsString(tagsArr[j]) == "BreathLink") {
                                     breathSource = jsonAsString(jsonField(dataObj, "source"));
-                                    if (!isOwnSource(breathSource)) { // The server echoes our own Bounce back
+                                    if (breathSource != std::to_string(breathlink_id)) { // The server echoes our own Bounce back
                                         breathCb = recvbreath;
                                         breathCause = jsonAsString(jsonField(dataObj, "cause"));
                                     }
@@ -2591,7 +2588,9 @@ bool parse_response(std::string msg, std::string &request) {
                             for (unsigned int j = 0; j < tagsArr.size(); j++) {
                                 if (enable_deathlink.load() && jsonAsString(tagsArr[j]) == "DeathLink") {
                                     const std::string source = jsonAsString(jsonField(dataObj, "source"));
-                                    if (isOwnSource(source)) {
+                                    const std::string ownAlias = getPlayerLocked(ap_player_team, ap_player_id).alias;
+                                    if ((!ap_player_name.empty() && source == ap_player_name) ||
+                                        (!ownAlias.empty() && source == ownAlias)) {
                                         break; // Ignore self-echo DeathLink
                                     }
                                     deathlinkstat.store(true);
