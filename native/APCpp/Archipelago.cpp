@@ -66,6 +66,8 @@ static std::atomic<bool> multiworld{true};
 static std::atomic<bool> deathlinkstat{false};
 static std::atomic<bool> deathlinksupported{false};
 static std::atomic<bool> enable_deathlink{false};
+static std::atomic<bool> breathlinksupported{false};
+static std::atomic<bool> enable_breathlink{false};
 static std::atomic<bool> queueitemrecvmsg{true};
 static std::atomic<bool> legacy_msg_queue_enabled{true};
 static std::atomic<bool> shutting_down{false};
@@ -126,6 +128,7 @@ static std::function<void(int64_t, std::string, std::string, bool, int32_t)> get
 static std::function<void(int64_t)> checklocfunc = nullptr;
 static std::function<void(std::vector<AP_NetworkItem>)> locinfofunc = nullptr;
 static std::function<void(std::string, std::string)> recvdeath = nullptr;
+static std::function<void(std::string, std::string)> recvbreath = nullptr;
 static std::function<void(AP_SetReply)> setreplyfunc = nullptr;
 static std::function<void(AP_Bounce)> bouncedfunc = nullptr;
 
@@ -892,6 +895,7 @@ void AP_Init(const char* ip, const char* game, const char* player_name, const ch
         refused.store(false);
         deathlinkstat.store(false);
         enable_deathlink.store(false);
+        enable_breathlink.store(false);
         last_connection_error.clear();
         session_received_count = 0;
         resync_retrieved = false;
@@ -1073,6 +1077,7 @@ void AP_Init(const char* filename) {
         refused.store(false);
         deathlinkstat.store(false);
         enable_deathlink.store(false);
+        enable_breathlink.store(false);
         last_connection_error.clear();
         session_received_count = 0;
         resync_retrieved = false;
@@ -1219,6 +1224,8 @@ void AP_Shutdown() {
         deathlinkstat.store(false);
         deathlinksupported.store(false);
         enable_deathlink.store(false);
+        breathlinksupported.store(false);
+        enable_breathlink.store(false);
         deathlink_amnesty = 0;
         cur_deathlink_amnesty = 0;
         gifting_autoReject.store(true);
@@ -1245,6 +1252,7 @@ void AP_Shutdown() {
         locinfofunc = nullptr;
         recvdeath = nullptr;
         setreplyfunc = nullptr;
+        recvbreath = nullptr;
         bouncedfunc = nullptr;
 
         map_serverdata_typemanage.clear();
@@ -1486,6 +1494,30 @@ bool AP_DeathLinkSend(const std::string &cause) {
     return APSend(payload);
 }
 
+bool AP_BreathLinkSend(const std::string &cause) {
+    if (!multiworld.load() || !auth.load() || !enable_breathlink.load()) {
+        return false;
+    }
+
+    std::string payload;
+    {
+        std::lock_guard<std::mutex> lock(ap_state_mutex);
+        Json::Value v;
+        // Fractional seconds, like Python's time.time(): other clients compare this value for echo detection.
+        v["time"] = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
+        v["source"] = ap_player_name;
+        v["cause"] = cause;
+
+        AP_Bounce b;
+        b.data = apWriteJsonCompact(v);
+        std::vector<std::string> tags = {std::string("BreathLink")};
+        b.tags = &tags;
+        payload = buildBouncePayload(b);
+    }
+
+    return APSend(payload);
+}
+
 int AP_GetDeathLinkAmnestyRemaining() {
     std::lock_guard<std::mutex> lock(ap_state_mutex);
     return cur_deathlink_amnesty;
@@ -1550,6 +1582,15 @@ void AP_RegisterSlotDataMapIntIntCallback(std::string key, std::function<void(st
 
 void AP_SetDeathLinkSupported(bool supdeathlink) {
     deathlinksupported.store(supdeathlink);
+}
+
+void AP_SetBreathLinkSupported(bool supbreathlink) {
+    breathlinksupported.store(supbreathlink);
+}
+
+void AP_SetBreathLinkRecvCallback(std::function<void(std::string, std::string)> f_breathrecv) {
+    std::lock_guard<std::mutex> lock(ap_state_mutex);
+    recvbreath = std::move(f_breathrecv);
 }
 
 bool AP_DeathLinkPending() {
@@ -1882,6 +1923,7 @@ bool parse_response(std::string msg, std::string &request) {
                     datapkg_outdated_games.clear();
                     enable_deathlink.store(false);
                     deathlink_amnesty = 0;
+                    enable_breathlink.store(false);
                     cur_deathlink_amnesty = 0;
 
                     map_players.clear();
@@ -1926,6 +1968,9 @@ bool parse_response(std::string msg, std::string &request) {
                         if (dlFlag && deathlinksupported.load()) {
                             enable_deathlink.store(true);
                         }
+                        if (jsonAsBool(jsonField(slotData, "breath_link"), false) && breathlinksupported.load()) {
+                            enable_breathlink.store(true);
+                        }
                         const Json::Value& amnestyNode = jsonField(slotData, "death_link_amnesty");
                         const Json::Value& amnestyAltNode = jsonField(slotData, "DeathLink_Amnesty");
                         if (!amnestyNode.isNull()) {
@@ -1963,7 +2008,8 @@ bool parse_response(std::string msg, std::string &request) {
                                 }
                             } else {
                                 if (key != "death_link" && key != "death_link_amnesty" &&
-                                    key != "DeathLink" && key != "DeathLink_Amnesty") {
+                                    key != "DeathLink" && key != "DeathLink_Amnesty" &&
+                                    key != "breath_link") {
                                     printf("AP: Warning: Unmapped slot data with key \"%s\"!\n", key.c_str());
                                 }
                             }
@@ -2027,11 +2073,19 @@ bool parse_response(std::string msg, std::string &request) {
                     commitServerDataLocked(outgoing, offlineOps);
 
                     if (multiworld.load()) {
+                        // ConnectUpdate replaces the whole tag list, so all link tags must go out together.
+                        Json::Value linkTags(Json::arrayValue);
                         if (enable_deathlink.load() && deathlinksupported.load()) {
-                            Json::Value setdeathlink;
-                            setdeathlink["cmd"] = "ConnectUpdate";
-                            setdeathlink["tags"][0] = "DeathLink";
-                            outgoing.append(setdeathlink);
+                            linkTags.append("DeathLink");
+                        }
+                        if (enable_breathlink.load() && breathlinksupported.load()) {
+                            linkTags.append("BreathLink");
+                        }
+                        if (!linkTags.empty()) {
+                            Json::Value setlinktags;
+                            setlinktags["cmd"] = "ConnectUpdate";
+                            setlinktags["tags"] = linkTags;
+                            outgoing.append(setlinktags);
                         }
 
                         for (const auto& game_pkg : lib_room_info.datapackage_checksums) {
@@ -2491,6 +2545,9 @@ bool parse_response(std::string msg, std::string &request) {
                 bool triggerDeath = false;
                 std::string deathSource;
                 std::string deathCause;
+                std::function<void(std::string, std::string)> breathCb;
+                std::string breathSource;
+                std::string breathCause;
 
                 std::vector<std::string> games;
                 std::vector<std::string> slots;
@@ -2503,7 +2560,28 @@ bool parse_response(std::string msg, std::string &request) {
                 {
                     std::lock_guard<std::mutex> lock(ap_state_mutex);
                     bounceCb = bouncedfunc;
-                    if (!enable_deathlink.load() && !bounceCb) {
+                    const auto isOwnSource = [](const std::string& source) {
+                        const std::string ownAlias = getPlayerLocked(ap_player_team, ap_player_id).alias;
+                        return (!ap_player_name.empty() && source == ap_player_name) ||
+                               (!ownAlias.empty() && source == ownAlias);
+                    };
+                    if (enable_breathlink.load() && recvbreath) {
+                        const Json::Value& tagsArr = jsonField(pkt, "tags");
+                        const Json::Value& dataObj = jsonField(pkt, "data");
+                        if (tagsArr.isArray() && dataObj.isObject()) {
+                            for (unsigned int j = 0; j < tagsArr.size(); j++) {
+                                if (jsonAsString(tagsArr[j]) == "BreathLink") {
+                                    breathSource = jsonAsString(jsonField(dataObj, "source"));
+                                    if (!isOwnSource(breathSource)) { // The server echoes our own Bounce back
+                                        breathCb = recvbreath;
+                                        breathCause = jsonAsString(jsonField(dataObj, "cause"));
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    if (!enable_deathlink.load() && !bounceCb && !breathCb) {
                         continue;
                     }
                     if (!bounceCb) {
@@ -2511,11 +2589,9 @@ bool parse_response(std::string msg, std::string &request) {
                         const Json::Value& dataObj = jsonField(pkt, "data");
                         if (tagsArr.isArray() && dataObj.isObject()) {
                             for (unsigned int j = 0; j < tagsArr.size(); j++) {
-                                if (jsonAsString(tagsArr[j]) == "DeathLink") {
+                                if (enable_deathlink.load() && jsonAsString(tagsArr[j]) == "DeathLink") {
                                     const std::string source = jsonAsString(jsonField(dataObj, "source"));
-                                    const std::string ownAlias = getPlayerLocked(ap_player_team, ap_player_id).alias;
-                                    if ((!ap_player_name.empty() && source == ap_player_name) ||
-                                        (!ownAlias.empty() && source == ownAlias)) {
+                                    if (isOwnSource(source)) {
                                         break; // Ignore self-echo DeathLink
                                     }
                                     deathlinkstat.store(true);
@@ -2555,6 +2631,9 @@ bool parse_response(std::string msg, std::string &request) {
                     }
                 }
 
+                if (breathCb) {
+                    breathCb(breathSource, breathCause);
+                }
                 if (triggerDeath && deathCb) {
                     deathCb(deathSource, deathCause);
                 } else if (bounceCb) {

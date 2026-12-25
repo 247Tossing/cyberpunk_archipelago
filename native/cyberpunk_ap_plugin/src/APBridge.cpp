@@ -17,6 +17,8 @@ constexpr auto kConnectAttemptTimeout = std::chrono::seconds(30);
 constexpr char kConnectTimeoutMessage[] = "Connection timed out. Verify host, port, and slot.";
 constexpr size_t kMaxReceivedItemsQueueSize = 65536;
 constexpr size_t kMaxCheckedLocationsQueueSize = 65536;
+// Same cooldown as the Skyward Sword client. Keeps linked players from draining each other in a loop.
+constexpr auto kBreathLinkCooldown = std::chrono::seconds(3);
 
 std::string NormalizeSlotDataRawString(std::string rawValue)
 {
@@ -89,6 +91,9 @@ bool APBridge::Initialize(const std::string& serverAddress,
     AP_SetDeathLinkSupported(true);
     AP_SetDeathLinkRecvCallback(&APBridge::OnDeathLinkReceived);
     AP_RegisterSlotDataIntCallback("death_link", &APBridge::OnSlotDataDeathLink);
+    AP_SetBreathLinkSupported(true);
+    AP_SetBreathLinkRecvCallback(&APBridge::OnBreathLinkReceived);
+    AP_RegisterSlotDataIntCallback("breath_link", &APBridge::OnSlotDataBreathLink);
     AP_RegisterSlotDataIntCallback("restrict_by_major_district", &APBridge::OnSlotDataRestrictByMajorDistrict);
     AP_RegisterSlotDataIntCallback("restrict_by_sub_district", &APBridge::OnSlotDataRestrictBySubDistrict);
     AP_RegisterSlotDataIntCallback("district_token_gated_major_mask", &APBridge::OnSlotDataDistrictTokenGatedMajorMask);
@@ -184,6 +189,7 @@ void APBridge::Shutdown()
 void APBridge::ResetSlotDataLocked()
 {
     m_deathLinkEnabled = false;
+    m_breathLinkEnabled = false;
     m_restrictByMajorDistrict = false;
     m_restrictBySubDistrict = false;
     m_districtTokenGatedMajorMask = 0;
@@ -205,6 +211,8 @@ void APBridge::ResetSlotDataLocked()
 void APBridge::ResetSessionDataLocked()
 {
     m_deathLinkPending = false;
+    m_breathLinkPending = false;
+    m_lastBreathLink = {};
     ResetSlotDataLocked();
     std::queue<ReceivedItemEntry> emptyItems;
     m_receivedItems.swap(emptyItems);
@@ -333,6 +341,23 @@ bool APBridge::SendDeathLink(const std::string& cause)
 
     std::fprintf(stderr, "CyberpunkAP: SendDeathLink invoking APCpp (cause=\"%s\")\n", cause.c_str());
     return AP_DeathLinkSend(cause);
+}
+
+bool APBridge::SendBreathLink(const std::string& cause)
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    const auto now = std::chrono::steady_clock::now();
+    if (!IsAuthenticatedLocked() || m_breathLinkPending || now - m_lastBreathLink < kBreathLinkCooldown)
+    {
+        return false;
+    }
+
+    if (!AP_BreathLinkSend(cause))
+    {
+        return false;
+    }
+    m_lastBreathLink = now;
+    return true;
 }
 
 bool APBridge::SendSay(const std::string& text)
@@ -469,6 +494,28 @@ bool APBridge::GetDeathLinkEnabled() const
 {
     std::lock_guard<std::mutex> lock(m_mutex);
     return m_deathLinkEnabled;
+}
+
+bool APBridge::IsBreathLinkPending() const
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_breathLinkPending;
+}
+
+void APBridge::ClearBreathLink()
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    if (m_breathLinkPending)
+    {
+        m_breathLinkPending = false;
+        m_lastBreathLink = std::chrono::steady_clock::now();
+    }
+}
+
+bool APBridge::GetBreathLinkEnabled() const
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_breathLinkEnabled;
 }
 
 bool APBridge::GetRestrictByMajorDistrict() const
@@ -672,6 +719,28 @@ void APBridge::OnSlotDataDeathLink(int value)
     APBridge::Get().SetDeathLinkEnabled(value != 0);
 }
 
+void APBridge::OnBreathLinkReceived(std::string source, std::string cause)
+{
+    if (APBridge::Get().m_shuttingDown.load(std::memory_order_acquire))
+    {
+        return;
+    }
+    std::fprintf(stderr,
+                 "CyberpunkAP: inbound BreathLink received (source=\"%s\", cause=\"%s\")\n",
+                 source.c_str(),
+                 cause.c_str());
+    APBridge::Get().MarkBreathLinkPending();
+}
+
+void APBridge::OnSlotDataBreathLink(int value)
+{
+    if (APBridge::Get().m_shuttingDown.load(std::memory_order_acquire))
+    {
+        return;
+    }
+    APBridge::Get().SetBreathLinkEnabled(value != 0);
+}
+
 void APBridge::OnSlotDataRestrictByMajorDistrict(int value)
 {
     if (APBridge::Get().m_shuttingDown.load(std::memory_order_acquire))
@@ -871,6 +940,27 @@ void APBridge::MarkDeathLinkPending()
         return;
     }
     m_deathLinkPending = true;
+}
+
+void APBridge::MarkBreathLinkPending()
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    if (m_shuttingDown.load(std::memory_order_acquire))
+    {
+        return;
+    }
+    m_breathLinkPending = true;
+}
+
+void APBridge::SetBreathLinkEnabled(bool value)
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    if (m_shuttingDown.load(std::memory_order_acquire))
+    {
+        return;
+    }
+    m_breathLinkEnabled = value;
+    ++m_slotDataRevision;
 }
 
 void APBridge::SetRestrictByMajorDistrict(bool value)

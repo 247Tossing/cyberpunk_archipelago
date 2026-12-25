@@ -1,5 +1,7 @@
 # Cyberpunk 2077 Archipelago Mod
 
+> **Breath Link fork.** This branch adds the `breath_link` option to upstream v0.7.7. Get the mod zip and apworld from [this fork's releases](https://github.com/KwikKill/cyberpunk_archipelago/releases), not from the upstream links below. Both files must come from the same release. See [CHANGELOG-BREATHLINK.md](CHANGELOG-BREATHLINK.md).
+
 An [Archipelago](https://archipelago.gg/) mod for Cyberpunk 2077
 
 > [!WARNING]
@@ -20,6 +22,7 @@ First, familiarize yourself with Archipelago by reading [The Archipelago FAQ](ht
 
 **Extras** include:
 - **Death Link** — share deaths with the multiworld when enabled
+- **Breath Link** — when you run out of stamina, so does everyone else with it enabled, and vice versa (works across games that support the `BreathLink` tag)
 - **Oops! All Traps!** — replaces useful and filler items with traps
 
 ---
