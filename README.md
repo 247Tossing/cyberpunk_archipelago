@@ -1,7 +1,5 @@
 # Cyberpunk 2077 Archipelago Mod
 
-> **Breath Link fork.** This branch adds the `breath_link` option to upstream v0.7.7. Get the mod zip and apworld from [this fork's releases](https://github.com/KwikKill/cyberpunk_archipelago/releases), not from the upstream links below. Both files must come from the same release. See [CHANGELOG-BREATHLINK.md](CHANGELOG-BREATHLINK.md).
-
 An [Archipelago](https://archipelago.gg/) mod for Cyberpunk 2077
 
 > [!WARNING]
