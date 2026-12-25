@@ -49,6 +49,7 @@ void AP_EnableQueueItemRecvMsgs(bool);
 void AP_EnableLegacyMessageQueue(bool enable);
 
 void AP_SetDeathLinkSupported(bool);
+void AP_SetBreathLinkSupported(bool);
 
 /* Required Callback Functions */
 
@@ -65,6 +66,9 @@ void AP_SetLocationCheckedCallback(std::function<void(int64_t)> f_locrecv);
 void AP_SetDeathLinkRecvCallback(std::function<void()> f_deathrecv);
 //Overload with the deathlink source and cause
 void AP_SetDeathLinkRecvCallback(std::function<void(std::string, std::string)> f_deathrecv);
+
+//Parameter Function will be called with source and cause when Breath Link is received
+void AP_SetBreathLinkRecvCallback(std::function<void(std::string, std::string)> f_breathrecv);
 
 // Parameter Function receives Slotdata of respective type
 void AP_RegisterSlotDataIntCallback(std::string, std::function<void(int)> f_slotdata);
@@ -91,6 +95,11 @@ bool AP_DeathLinkPending();
 void AP_DeathLinkClear();
 bool AP_DeathLinkSend(const std::string &cause = "");
 int AP_GetDeathLinkAmnestyRemaining();
+
+/* Breathlink Functions */
+
+// Tells every player with Breath Link enabled that this player ran out of stamina
+bool AP_BreathLinkSend(const std::string &cause = "");
 
 /* Message Management Types */
 

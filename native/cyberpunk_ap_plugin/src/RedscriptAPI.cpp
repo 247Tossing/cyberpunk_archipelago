@@ -298,6 +298,37 @@ void APSendDeathLink(RED4ext::IScriptable*, RED4ext::CStackFrame* aFrame, bool* 
     }
 }
 
+void APSendBreathLink(RED4ext::IScriptable*, RED4ext::CStackFrame* aFrame, bool* aOut, int64_t)
+{
+    RED4ext::CString cause;
+    RED4ext::GetParameter(aFrame, &cause);
+    aFrame->code++;
+
+    try
+    {
+        if (aOut)
+        {
+            *aOut = CyberpunkArchipelago::APBridge::Get().SendBreathLink(FromCString(cause));
+        }
+    }
+    catch (const std::exception& ex)
+    {
+        LogNativeException("AP_SendBreathLink", ex.what());
+        if (aOut)
+        {
+            *aOut = false;
+        }
+    }
+    catch (...)
+    {
+        LogNativeException("AP_SendBreathLink", "unknown exception");
+        if (aOut)
+        {
+            *aOut = false;
+        }
+    }
+}
+
 void APSay(RED4ext::IScriptable*, RED4ext::CStackFrame* aFrame, bool* aOut, int64_t)
 {
     RED4ext::CString text;
@@ -387,6 +418,35 @@ void APIsDeathLinkPending(RED4ext::IScriptable*, RED4ext::CStackFrame* aFrame, b
     }
 }
 
+void APIsBreathLinkPending(RED4ext::IScriptable*, RED4ext::CStackFrame* aFrame, bool* aOut, int64_t)
+{
+    aFrame->code++;
+
+    try
+    {
+        if (aOut)
+        {
+            *aOut = CyberpunkArchipelago::APBridge::Get().IsBreathLinkPending();
+        }
+    }
+    catch (const std::exception& ex)
+    {
+        LogNativeException("AP_IsBreathLinkPending", ex.what());
+        if (aOut)
+        {
+            *aOut = false;
+        }
+    }
+    catch (...)
+    {
+        LogNativeException("AP_IsBreathLinkPending", "unknown exception");
+        if (aOut)
+        {
+            *aOut = false;
+        }
+    }
+}
+
 void APClearDeathLink(RED4ext::IScriptable*, RED4ext::CStackFrame* aFrame, void*, int64_t)
 {
     aFrame->code++;
@@ -402,6 +462,24 @@ void APClearDeathLink(RED4ext::IScriptable*, RED4ext::CStackFrame* aFrame, void*
     catch (...)
     {
         LogNativeException("AP_ClearDeathLink", "unknown exception");
+    }
+}
+
+void APClearBreathLink(RED4ext::IScriptable*, RED4ext::CStackFrame* aFrame, void*, int64_t)
+{
+    aFrame->code++;
+
+    try
+    {
+        CyberpunkArchipelago::APBridge::Get().ClearBreathLink();
+    }
+    catch (const std::exception& ex)
+    {
+        LogNativeException("AP_ClearBreathLink", ex.what());
+    }
+    catch (...)
+    {
+        LogNativeException("AP_ClearBreathLink", "unknown exception");
     }
 }
 
@@ -1032,6 +1110,35 @@ void APGetDeathLinkEnabled(RED4ext::IScriptable*, RED4ext::CStackFrame* aFrame, 
     }
 }
 
+void APGetBreathLinkEnabled(RED4ext::IScriptable*, RED4ext::CStackFrame* aFrame, bool* aOut, int64_t)
+{
+    aFrame->code++;
+
+    try
+    {
+        if (aOut)
+        {
+            *aOut = CyberpunkArchipelago::APBridge::Get().GetBreathLinkEnabled();
+        }
+    }
+    catch (const std::exception& ex)
+    {
+        LogNativeException("AP_GetBreathLinkEnabled", ex.what());
+        if (aOut)
+        {
+            *aOut = false;
+        }
+    }
+    catch (...)
+    {
+        LogNativeException("AP_GetBreathLinkEnabled", "unknown exception");
+        if (aOut)
+        {
+            *aOut = false;
+        }
+    }
+}
+
 void APPollCheckedLocation(RED4ext::IScriptable*, RED4ext::CStackFrame* aFrame, int64_t* aOut, int64_t)
 {
     aFrame->code++;
@@ -1265,10 +1372,13 @@ void PostRegisterTypes()
     RegisterNative(rtti, "Archipelago.AP_GetLastConnectionError", "AP_GetLastConnectionError", &APGetLastConnectionError);
     RegisterNative(rtti, "Archipelago.AP_SendLocationCheck", "AP_SendLocationCheck", &APSendLocationCheck);
     RegisterNative(rtti, "Archipelago.AP_SendDeathLink", "AP_SendDeathLink", &APSendDeathLink);
+    RegisterNative(rtti, "Archipelago.AP_SendBreathLink", "AP_SendBreathLink", &APSendBreathLink);
     RegisterNative(rtti, "Archipelago.AP_Say", "AP_Say", &APSay);
     RegisterNative(rtti, "Archipelago.AP_StoryComplete", "AP_StoryComplete", &APStoryComplete);
     RegisterNative(rtti, "Archipelago.AP_IsDeathLinkPending", "AP_IsDeathLinkPending", &APIsDeathLinkPending);
+    RegisterNative(rtti, "Archipelago.AP_IsBreathLinkPending", "AP_IsBreathLinkPending", &APIsBreathLinkPending);
     RegisterNative(rtti, "Archipelago.AP_ClearDeathLink", "AP_ClearDeathLink", &APClearDeathLink);
+    RegisterNative(rtti, "Archipelago.AP_ClearBreathLink", "AP_ClearBreathLink", &APClearBreathLink);
     RegisterNative(rtti, "Archipelago.AP_PollItemQueue", "AP_PollItemQueue", &APPollItemQueue);
     RegisterNative(rtti, "Archipelago.AP_PollChatMessage", "AP_PollChatMessage", &APPollChatMessage);
     RegisterNative(rtti, "Archipelago.AP_GetPolledChatMessageJson", "AP_GetPolledChatMessageJson", &APGetPolledChatMessageJson);
@@ -1290,6 +1400,7 @@ void PostRegisterTypes()
     RegisterNative(rtti, "Archipelago.AP_GetVendorSanityEnabled", "AP_GetVendorSanityEnabled", &APGetVendorSanityEnabled);
     RegisterNative(rtti, "Archipelago.AP_GetVendorSanityStockLine", "AP_GetVendorSanityStockLine", &APGetVendorSanityStockLine);
     RegisterNative(rtti, "Archipelago.AP_GetDeathLinkEnabled", "AP_GetDeathLinkEnabled", &APGetDeathLinkEnabled);
+    RegisterNative(rtti, "Archipelago.AP_GetBreathLinkEnabled", "AP_GetBreathLinkEnabled", &APGetBreathLinkEnabled);
     RegisterNative(rtti, "Archipelago.AP_PollCheckedLocation", "AP_PollCheckedLocation", &APPollCheckedLocation);
     RegisterNative(rtti, "Archipelago.AP_GetCompletionGoal", "AP_GetCompletionGoal", &APGetCompletionGoal);
     RegisterNative(rtti, "Archipelago.AP_GetIncludePhantomLibertyDlc", "AP_GetIncludePhantomLibertyDlc", &APGetIncludePhantomLibertyDlc);

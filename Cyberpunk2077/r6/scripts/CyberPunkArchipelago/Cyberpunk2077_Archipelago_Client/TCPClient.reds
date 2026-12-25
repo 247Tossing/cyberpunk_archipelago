@@ -26,6 +26,7 @@ public class TCPClient extends ScriptableService {
     private let hasSyncedItemClearSequence: Bool = false;
     private let wasAuthenticatedWithGameSystem: Bool = false;
     private let deathLinkFlagTicks: Int32 = 0;
+    private let breathLinkFlagTicks: Int32 = 0;
 
     private static func IsWhitespaceChar(ch: String) -> Bool {
         return StrCmp(ch, " ") == 0
@@ -98,6 +99,7 @@ public class TCPClient extends ScriptableService {
         this.wasAuthenticatedWithGameSystem = false;
         this.deathLinkFlagTicks = 0;
         this.ticksSincePendingSet = 0;
+        this.breathLinkFlagTicks = 0;
         this.emptyPollStreakWhilePending = 0;
         let gameState: ref<APGameState> = GameInstance.GetScriptableServiceContainer().GetService(APConstants.GetAPGameStateName()) as APGameState;
         if IsDefined(gameState) {
@@ -245,6 +247,17 @@ public class TCPClient extends ScriptableService {
             }
         } else {
             APLogger.LogInfo("DeathLink: AP_SendDeathLink returned false — not sent (disabled, not ready, or absorbed by amnesty)");
+        }
+    }
+
+    public func SendBreathLink() -> Void {
+        if !this.IsConnected() {
+            return;
+        }
+        if AP_SendBreathLink(s"\(this.slotName) ran out of stamina in Night City") {
+            APLogger.LogInfo("BreathLink: sent");
+        } else {
+            APLogger.LogDebug("BreathLink: not sent (disabled, not ready, or on cooldown)");
         }
     }
 
@@ -437,6 +450,10 @@ public class TCPClient extends ScriptableService {
                 let deathLinkChanged: Bool = gameState.SetEnableDeathLink(nativeDeathLinkEnabled);
                 if deathLinkChanged {
                     APLogger.LogInfo(s"DeathLink: config synced from slot_data — enabled=\(gameState.enableDeathLink)");
+                }
+
+                if gameState.SetEnableBreathLink(AP_GetBreathLinkEnabled()) {
+                    APLogger.LogInfo(s"BreathLink: config synced from slot_data - enabled=\(gameState.enableBreathLink)");
                 }
 
                 let goalChanged: Bool = gameState.SetCompletionGoalConfig(
@@ -634,6 +651,22 @@ public class TCPClient extends ScriptableService {
             } else {
                 APLogger.LogDebug("DeathLink: inbound deferred — player or APGameState not ready");
             }
+        }
+
+        if this.IsConnected() && AP_IsBreathLinkPending() && (!IsDefined(gameSystem) || gameSystem.HandleBreathLink()) {
+            AP_ClearBreathLink();
+        }
+
+        // Clear a stale exhaustedFromBreathLink if the drain never led to exhaustion (e.g. the
+        // Unstoppable perk), so the player's next real exhaustion is still sent.
+        if IsDefined(gameState) && gameState.exhaustedFromBreathLink {
+            this.breathLinkFlagTicks += 1;
+            if this.breathLinkFlagTicks >= 60 { // ~3s, same as the native send cooldown
+                gameState.exhaustedFromBreathLink = false;
+                this.breathLinkFlagTicks = 0;
+            }
+        } else {
+            this.breathLinkFlagTicks = 0;
         }
 
         // Clear stale diedFromDeathLink if the player survived ForceKill (e.g. Second Heart / cutscene).

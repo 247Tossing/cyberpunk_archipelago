@@ -377,6 +377,39 @@ public class APGameSystem extends ScriptableSystem {
         return true;
     }
 
+    // Applies a received BreathLink. Returns false to retry on a later Pump tick.
+    public func HandleBreathLink() -> Bool {
+        let game: GameInstance = this.GetGameInstance();
+        let timeSystem: ref<TimeSystem> = GameInstance.GetTimeSystem(game);
+        if IsDefined(timeSystem) && timeSystem.IsPausedState() {
+            return false;
+        }
+
+        let playerSystem: ref<PlayerSystem> = GameInstance.GetPlayerSystem(game);
+        let player: ref<PlayerPuppet>;
+        if IsDefined(playerSystem) {
+            player = playerSystem.GetLocalPlayerMainGameObject() as PlayerPuppet;
+        }
+        let gameState: ref<APGameState> = GameInstance.GetScriptableServiceContainer().GetService(n"Archipelago.APGameState") as APGameState;
+        // Exhaustion is momentary, so drop it instead of saving it up for the next spawn.
+        if !IsDefined(player) || !IsDefined(gameState) || player.IsDead() {
+            APLogger.LogInfo("BreathLink: inbound dropped - no living player");
+            return true;
+        }
+        if StatusEffectSystem.ObjectHasStatusEffect(player, t"BaseStatusEffect.PlayerExhausted") {
+            APLogger.LogInfo("BreathLink: inbound ignored - already exhausted");
+            return true;
+        }
+
+        APLogger.LogInfo("BreathLink: inbound applied - draining stamina");
+        gameState.exhaustedFromBreathLink = true;
+        // Same request the game uses for stamina costs, so the usual regeneration delay applies.
+        GameInstance.GetStatPoolsSystem(game).RequestChangingStatPoolValue(
+            Cast<StatsObjectID>(player.GetEntityID()), gamedataStatPoolType.Stamina, -100.0, null, false, true
+        );
+        return true;
+    }
+
     // For when the player receives a quest item from the Archipelago server.
     public func AddQuestKey(questKey: String) -> Bool {
         if IsDefined(this.questHandler) {
@@ -735,6 +768,27 @@ protected cb func OnShowDeathMenu() -> Bool {
     APLogger.LogInfo("DeathLink: OnShowDeathMenu — attempting outbound send");
     tcpService.SendDeathLink();
     return wrappedMethod();
+}
+
+// For sending BreathLinks. The game enters this state when the player runs out of stamina.
+@wrapMethod(ExhaustedEvents)
+protected final func OnEnter(stateContext: ref<StateContext>, scriptInterface: ref<StateGameScriptInterface>) -> Void {
+    wrappedMethod(stateContext, scriptInterface);
+
+    let gameState: ref<APGameState> = GameInstance.GetScriptableServiceContainer().GetService(n"Archipelago.APGameState") as APGameState;
+    if !IsDefined(gameState) || !gameState.enableBreathLink {
+        return;
+    }
+    if gameState.exhaustedFromBreathLink {
+        APLogger.LogInfo("BreathLink: outbound skipped - exhaustion was caused by inbound BreathLink");
+        gameState.exhaustedFromBreathLink = false;
+        return;
+    }
+
+    let tcpClient: ref<TCPClient> = GameInstance.GetScriptableServiceContainer().GetService(n"Archipelago.TCPClient") as TCPClient;
+    if IsDefined(tcpClient) {
+        tcpClient.SendBreathLink();
+    }
 }
 
 // Fallback ending detection when entering the ending credits/holocall boards

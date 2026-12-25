@@ -245,6 +245,11 @@ class DeathLinkAmnesty(Range):
     range_end = 20
     default = 0
 
+class BreathLink(Toggle):
+    """When you run out of stamina, everyone with breath link enabled does. Of course, the reverse is true too."""
+    display_name = "Breath Link"
+    default = 0
+
 class OopsAllTraps(Toggle):
     """Replaces all Useful and Filler items with traps"""
     display_name = "Oops! All Traps!"
@@ -329,6 +334,7 @@ class Cyberpunk2077Options(PerGameCommonOptions):
     include_phantom_liberty_dlc: IncludePhantomLibertyDLC
     death_link: EnableDeathLink
     death_link_amnesty: DeathLinkAmnesty
+    breath_link: BreathLink
     include_gigs: IncludeGigs
     include_tarot: IncludeTarot
     include_cyber_psycho_sighting: IncludeCyberPsychoSighting
@@ -407,6 +413,7 @@ cyberpunk_option_groups = [
     OptionGroup("Extra Challenge", [
         EnableDeathLink,
         DeathLinkAmnesty,
+        BreathLink,
         OopsAllTraps
     ], start_collapsed=True),
 ]

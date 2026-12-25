@@ -20,6 +20,7 @@ First, familiarize yourself with Archipelago by reading [The Archipelago FAQ](ht
 
 **Extras** include:
 - **Death Link** — share deaths with the multiworld when enabled
+- **Breath Link** — when you run out of stamina, so does everyone else with it enabled, and vice versa (works across games that support the `BreathLink` tag)
 - **Oops! All Traps!** — replaces useful and filler items with traps
 
 ---

@@ -5,8 +5,11 @@ module Archipelago
 public class APGameState extends ScriptableService {
     // State flags
     public let diedFromDeathLink: Bool;
+    // Set while a received BreathLink drains stamina, so that exhaustion is not sent back out.
+    public let exhaustedFromBreathLink: Bool;
     public let skillPointsAsItems: Bool;
     public let enableDeathLink: Bool;
+    public let enableBreathLink: Bool;
     public let restrictByMajorDistrict: Bool;
     public let restrictBySubDistrict: Bool;
     public let districtTokenGatedMajorMask: Int32;
@@ -93,6 +96,8 @@ public class APGameState extends ScriptableService {
         this.diedFromDeathLink = false;
         this.skillPointsAsItems = false;
         this.enableDeathLink = false;
+        this.exhaustedFromBreathLink = false;
+        this.enableBreathLink = false;
         this.restrictByMajorDistrict = false;
         this.restrictBySubDistrict = false;
         this.districtTokenGatedMajorMask = 0;
@@ -132,6 +137,12 @@ public class APGameState extends ScriptableService {
     public func SetEnableDeathLink(value: Bool) -> Bool {
         let changed: Bool = (this.enableDeathLink && !value) || (!this.enableDeathLink && value);
         this.enableDeathLink = value;
+        return changed;
+    }
+
+    public func SetEnableBreathLink(value: Bool) -> Bool {
+        let changed: Bool = NotEquals(this.enableBreathLink, value);
+        this.enableBreathLink = value;
         return changed;
     }
 

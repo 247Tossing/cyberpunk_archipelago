@@ -32,6 +32,7 @@ public:
 
     bool SendLocationCheck(int64_t locationId);
     bool SendDeathLink(const std::string& cause);
+    bool SendBreathLink(const std::string& cause);
     bool SendSay(const std::string& text);
     bool StoryComplete();
 
@@ -46,6 +47,9 @@ public:
     bool IsDeathLinkPending() const;
     void ClearDeathLink();
     bool GetDeathLinkEnabled() const;
+    bool IsBreathLinkPending() const;
+    void ClearBreathLink();
+    bool GetBreathLinkEnabled() const;
 
     bool GetRestrictByMajorDistrict() const;
     bool GetRestrictBySubDistrict() const;
@@ -79,7 +83,9 @@ private:
                                int32_t networkIndex);
     static void OnLocationChecked(int64_t locationId);
     static void OnDeathLinkReceived();
+    static void OnBreathLinkReceived(std::string source, std::string cause);
     static void OnSlotDataDeathLink(int value);
+    static void OnSlotDataBreathLink(int value);
     static void OnSlotDataRestrictByMajorDistrict(int value);
     static void OnSlotDataRestrictBySubDistrict(int value);
     static void OnSlotDataDistrictTokenGatedMajorMask(int value);
@@ -118,6 +124,8 @@ private:
 
     void MarkDeathLinkPending();
     void SetDeathLinkEnabled(bool value);
+    void MarkBreathLinkPending();
+    void SetBreathLinkEnabled(bool value);
     void SetRestrictByMajorDistrict(bool value);
     void SetRestrictBySubDistrict(bool value);
     void SetDistrictTokenGatedMajorMask(int32_t value);
@@ -148,6 +156,10 @@ private:
     std::string m_localConnectionError;
     bool m_deathLinkPending{false};
     bool m_deathLinkEnabled{false};
+    bool m_breathLinkPending{false};
+    bool m_breathLinkEnabled{false};
+    // Last time a BreathLink was sent, received or applied; starts the outbound cooldown.
+    std::chrono::steady_clock::time_point m_lastBreathLink{};
     bool m_restrictByMajorDistrict{false};
     bool m_restrictBySubDistrict{false};
     int32_t m_districtTokenGatedMajorMask{0};
